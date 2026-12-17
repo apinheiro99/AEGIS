@@ -141,6 +141,10 @@ export function UserDetailPanel({ user, groups, pending, onClose, onUpdateGroups
                 <span className="detail-row__label">{t('UserDetailPanel.uid')}</span>
                 <span className="detail-row__value">{user.uid}</span>
               </div>
+              <div className="detail-row">
+                <span className="detail-row__label">GID</span>
+                <span className="detail-row__value">{user.gid}</span>
+              </div>
             </div>
           </div>
 

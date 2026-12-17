@@ -185,6 +185,7 @@ export const config = {
   settingsConfigPath: str('SETTINGS_CONFIG_PATH', path.join(process.cwd(), 'data', 'settings.json')),
   appriseBin: str('APPRISE_BIN', 'apprise'),
   // Dashboard activity feed - see backend/src/activity/.
+  diskQueueConfigPath: str('DISK_QUEUE_CONFIG_PATH', path.join(process.cwd(), 'data', 'disk-queue.json')),
   activityConfigPath: str('ACTIVITY_CONFIG_PATH', path.join(process.cwd(), 'data', 'activity.json')),
   // How often the background watcher (backend/src/activity/watcher.ts) polls
   // for passive state changes (parity check completing on its own, a disk

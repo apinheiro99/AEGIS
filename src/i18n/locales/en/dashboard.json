@@ -46,7 +46,14 @@
     "needsFormatting": "Needs formatting - no filesystem yet",
     "free": "{{free}} free",
     "spinActive": "Spinning",
-    "spinStandby": "Standby"
+    "spinStandby": "Standby",
+    "ioIdle": "IDLE",
+    "ioRead": "READ",
+    "ioWrite": "WRITE",
+    "ioBusy": "BUSY",
+    "ioIops": "{{value}} IOPS",
+    "ioUtil": "Util {{value}}%",
+    "ioLatency": "Lat {{value}} ms"
   },
   "DiskQueueCard": {
     "addParityDisk": "Add parity disk",
@@ -120,6 +127,8 @@
     "system": "System",
     "cpu": "CPU",
     "memory": "Memory",
-    "bootDisk": "Boot Disk"
+    "bootDisk": "Boot Disk",
+    "network": "Network",
+    "noNetwork": "No active interface"
   }
 }

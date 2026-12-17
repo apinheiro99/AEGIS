@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../styles/colors';
 import { useSystemStats } from '../../hooks/useSystemStats';
+import { useNetLive } from '../../hooks/useNetLive';
 import { formatMemLabel } from '../../utils/format';
 import { Card } from '../shared/Card';
 import { ProgressBar } from '../shared/ProgressBar';
@@ -8,12 +9,15 @@ import { ProgressBar } from '../shared/ProgressBar';
 export function SystemCard() {
   const { t } = useTranslation('dashboard');
   const stats = useSystemStats();
+  const net = useNetLive();
   if (!stats) return null;
 
   const memPct = Math.round((stats.memUsedBytes / stats.memTotalBytes) * 100);
   const boot = stats.bootDisk;
   const bootPct =
     boot && boot.usedBytes !== null && boot.totalBytes !== null ? Math.round((boot.usedBytes / boot.totalBytes) * 100) : null;
+  const nic = stats.networkInterfaces[0] ?? null;
+  const formatRate = (kb: number | null) => kb === null ? '-' : kb >= 1024 ? `${(kb / 1024).toFixed(kb >= 10240 ? 0 : 1)} MB/s` : `${kb.toFixed(kb >= 100 ? 0 : 1)} KB/s`;
 
   return (
     <Card className="bars-card">
@@ -48,6 +52,15 @@ export function SystemCard() {
           </div>
         </div>
       )}
+      <div>
+        <div className="bar-row__head">
+          <span>{t('SystemCard.network')}</span>
+          <span className="bar-row__value">↓ {formatRate(net.rxKbS)} · ↑ {formatRate(net.txKbS)}</span>
+        </div>
+        <div className="status-note" style={{ margin: '4px 0 0' }}>
+          {nic ? [nic.name, nic.ipv4[0] ?? nic.ipv6[0] ?? null].filter(Boolean).join(' · ') : t('SystemCard.noNetwork')}
+        </div>
+      </div>
     </Card>
   );
 }

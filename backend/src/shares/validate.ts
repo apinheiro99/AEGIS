@@ -2,7 +2,7 @@ import { HttpError } from '../httpError.js';
 import type { AllocationMethod, ShareInput, ShareProtocol } from './types.js';
 
 const NAME_RE = /^[a-zA-Z0-9_-]{1,32}$/;
-const ALLOCATION_METHODS: AllocationMethod[] = ['most-free', 'fill-up', 'high-water', 'single-disk', 'cache-only'];
+const ALLOCATION_METHODS: AllocationMethod[] = ['most-free', 'fill-up', 'high-water', 'single-disk', 'cache-only', 'pfrd', 'lup', 'mfs', 'lus', 'lfs', 'rand', 'ff', 'all', 'newest', 'eppfrd', 'epmfs', 'eplus', 'eplfs', 'eprand', 'epff', 'epall', 'msppfrd', 'mspmfs', 'msplfs', 'msplus'];
 const PROTOCOLS: ShareProtocol[] = ['smb', 'nfs'];
 
 export function validateShareInput(input: unknown): ShareInput {

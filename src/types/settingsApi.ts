@@ -120,6 +120,7 @@ export interface AppSettings {
   trustProxyAddress: string;
   notifications: NotificationSettings;
   minFreeSpaceGb: number;
+  moveOnEnospc: boolean;
   spinDownTimeoutMinutes: number;
   diskLabels: Record<string, string>;
   containerWebUiUrls: Record<string, string>;
@@ -145,6 +146,7 @@ export type AppSettingsUpdate = Partial<{
     eventTypes?: Partial<Record<NotificationEventType, Partial<NotificationChannelToggle>>>;
   };
   minFreeSpaceGb: number;
+  moveOnEnospc: boolean;
   spinDownTimeoutMinutes: number;
   // A key mapped to '' removes that disk's label.
   diskLabels: Partial<Record<string, string>>;

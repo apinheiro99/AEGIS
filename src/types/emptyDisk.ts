@@ -29,3 +29,17 @@ export interface EmptyDiskJobState {
   startedAt: number | null;
   finishedAt: number | null;
 }
+
+
+export interface EmptyDiskBatchJobState {
+  slots: number[];
+  currentSlot: number | null;
+  status: EmptyDiskJobStatus;
+  totalBytes: number;
+  movedBytes: number;
+  totalFiles: number;
+  movedFiles: number;
+  error: string | null;
+  startedAt: number | null;
+  finishedAt: number | null;
+}

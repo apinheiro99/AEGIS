@@ -176,7 +176,7 @@
     "forceFormatTitle": "Wipes this disk's existing (non-array) filesystem and formats it as XFS - destroys everything on it, with no undo.",
     "forceFormat": "Force Format",
     "formatWarning": "Detected an existing {{fsType}} filesystem on this disk - formatted over it anyway.",
-    "emptyDiskTitle": "Moves this disk's files onto other array disks, then offers to remove it from the array once it's empty.",
+    "emptyDiskTitle": "Moves this disk's files onto other disks in this array, then offers to remove it from the array once it's empty.",
     "emptyDisk": "Empty Disk",
     "spinUpTitle": "Wakes this disk from standby.",
     "spinningUp": "Spinning up…",
@@ -188,7 +188,12 @@
     "replaceDisk": "Replace Disk",
     "unassignDiskTitle": "Removes this disk from the array. Its data is emulated from parity until you add a replacement, which then rebuilds it back.",
     "unassigning": "Unassigning…",
-    "unassignDisk": "Unassign Disk"
+    "unassignDisk": "Unassign Disk",
+    "readRate": "Read",
+    "writeRate": "Write",
+    "iops": "IOPS",
+    "ioUtilization": "I/O Utilization",
+    "ioLatency": "I/O Latency"
   },
   "EmptyDiskDialog": {
     "title": "Empty {{label}} (slot {{slot}})",

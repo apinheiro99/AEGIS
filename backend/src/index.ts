@@ -147,6 +147,7 @@ async function main() {
   await caFeedStore.start();
   const apps = new AppsService(caFeedStore, docker, activity);
 
+  void diskQueue.recover().catch(err => console.error('Disk queue recovery failed:', err));
   new MetricsSampler(metrics, system, nmd, smart).start();
 
   // The driver has no readback for write method (see nmd/client.ts), so on a
@@ -299,7 +300,7 @@ async function main() {
   app.use('/api', parityRouter(nmd, activity, settingsStore));
   app.use('/api', settingsRouter(settingsStore, nmd, activity, shares, app, rclone));
   app.use('/api', disksRouter(nmd, smart, activity, settingsStore, cache, diskQueue));
-  app.use('/api', emptyDiskRouter(emptyDisk, activity));
+  app.use('/api', emptyDiskRouter(emptyDisk, activity, nmd, shares, lxc));
   app.use('/api', cacheRouter(cache, cacheMover, settingsStore, activity, shares, diskQueue));
   app.use('/api', diskQueueRouter(diskQueue, nmd));
   app.use('/api', dockerRouter(docker, config.appsBindRoots, apps, activity, nmd, cache));

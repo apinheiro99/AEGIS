@@ -16,6 +16,20 @@ export function diskQueueRouter(diskQueue: DiskQueueService, nmd: NmdClient): Ro
     res.json(diskQueue.list());
   });
 
+  router.post('/disk-queue/batch', async (req, res) => {
+    try {
+      const { disks, create } = req.body ?? {};
+      if (typeof create !== 'boolean' || !Array.isArray(disks) || !disks.length || disks.length > 30 ||
+          !disks.every(d => d && Number.isInteger(d.slot) && d.slot >= 0 && d.slot <= 29 && typeof d.device === 'string' && typeof d.diskId === 'string' && d.diskId)) {
+        throw new HttpError(400, 'Invalid disk layout.');
+      }
+      if (new Set(disks.map(d => d.slot)).size !== disks.length || new Set(disks.map(d => d.diskId)).size !== disks.length || new Set(disks.map(d => d.device)).size !== disks.length) throw new HttpError(400, 'Duplicate slot or device.');
+      res.json(diskQueue.enqueueBatch(disks.map(d => ({ slot: d.slot, device: d.device, diskId: d.diskId })), create));
+    } catch (err) {
+      res.status(err instanceof HttpError ? err.status : 502).json({ error: (err as Error).message });
+    }
+  });
+
   router.post('/disk-queue/parity', async (req, res) => {
     const device = req.body?.device;
     if (typeof device !== 'string' || !device) {
@@ -71,6 +85,24 @@ export function diskQueueRouter(diskQueue: DiskQueueService, nmd: NmdClient): Ro
     } catch (err) {
       const status = err instanceof HttpError ? err.status : 502;
       res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
+  router.post('/disk-queue/replace-batch', async (req, res) => {
+    try {
+      const replacements = req.body?.replacements;
+      if (!Array.isArray(replacements) || !replacements.length || replacements.length > 2 ||
+          !replacements.every(r => r && Number.isInteger(r.slot) && r.slot >= 1 && r.slot <= 28 && typeof r.device === 'string' && typeof r.diskId === 'string' && r.diskId)) {
+        throw new HttpError(400, 'Invalid replacement layout.');
+      }
+      if (new Set(replacements.map(r => r.slot)).size !== replacements.length ||
+          new Set(replacements.map(r => r.device)).size !== replacements.length ||
+          new Set(replacements.map(r => r.diskId)).size !== replacements.length) {
+        throw new HttpError(400, 'Duplicate replacement slot or device.');
+      }
+      res.json(diskQueue.enqueueReplacementBatch(replacements));
+    } catch (err) {
+      res.status(err instanceof HttpError ? err.status : 502).json({ error: (err as Error).message });
     }
   });
 

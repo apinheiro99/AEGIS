@@ -1,4 +1,4 @@
-export type AllocationMethod = 'most-free' | 'fill-up' | 'high-water' | 'single-disk' | 'cache-only';
+export type AllocationMethod = 'most-free' | 'fill-up' | 'high-water' | 'single-disk' | 'cache-only' | 'pfrd' | 'lup' | 'mfs' | 'lus' | 'lfs' | 'rand' | 'ff' | 'all' | 'newest' | 'eppfrd' | 'epmfs' | 'eplus' | 'eplfs' | 'eprand' | 'epff' | 'epall' | 'msppfrd' | 'mspmfs' | 'msplfs' | 'msplus';
 export type ShareProtocol = 'smb' | 'nfs';
 
 // Per-user/per-group SMB access level for a share. NFS exports stay host-based

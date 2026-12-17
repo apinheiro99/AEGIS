@@ -601,6 +601,36 @@ install_nonraid_systemd_units() {
   else
     log "/etc/default/nonraid already exists — leaving it as-is"
   fi
+  # The array module MUST be loaded by nonraid.service with super=$SUPER.
+  # Loading md_nonraid/nonraid from modules-load.d first leaves sbName=(null), so
+  # every topology change exists only in RAM and disappears on reboot/backend restart.
+  # Remove only exact legacy autoload entries; unrelated modules stay untouched.
+  if [ -d /etc/modules-load.d ]; then
+    for f in /etc/modules-load.d/*.conf; do
+      [ -f "$f" ] || continue
+      if grep -Eq '^[[:space:]]*(md_nonraid|nonraid)[[:space:]]*(#.*)?$' "$f"; then
+        sed -i -E '/^[[:space:]]*(md_nonraid|nonraid)[[:space:]]*(#.*)?$/d' "$f"
+        [ -s "$f" ] || rm -f "$f"
+      fi
+    done
+  fi
+
+  # Remote block devices must exist before NonRAID imports its members. Network
+  # ordering is harmless for local-disk installs; NVMe-oF is added only when the
+  # host actually has the autoconnect unit/config.
+  mkdir -p /etc/systemd/system/nonraid.service.d
+  cat >/etc/systemd/system/nonraid.service.d/20-storage-order.conf <<'EOF'
+[Unit]
+Wants=network-online.target
+After=network-online.target
+EOF
+  if systemctl cat nvmf-autoconnect.service >/dev/null 2>&1 && { [ -s /etc/nvme/discovery.conf ] || [ -s /etc/nvme/config.json ]; }; then
+    cat >>/etc/systemd/system/nonraid.service.d/20-storage-order.conf <<'EOF'
+Wants=nvmf-autoconnect.service
+After=nvmf-autoconnect.service
+EOF
+  fi
+
   systemctl daemon-reload
   # Making sure it's actually running right now rather than waiting for a reboot, in case this is a
   # same-session install/rebuild. The notify/parity-check timers are opt-in schedules, not something

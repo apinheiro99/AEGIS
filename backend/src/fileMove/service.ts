@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { copyFile, mkdir, stat, unlink } from 'node:fs/promises';
+import { copyFile, mkdir, stat, statfs, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { config } from '../config.js';
@@ -39,6 +39,8 @@ export interface PlanParams {
    *  (its own disk can't be a destination for its own files); left undefined for sources that
    *  aren't themselves an array slot, like the cache mount. */
   excludeDestSlot?: number;
+  /** Additional destination slots excluded during coordinated multi-disk evacuation. */
+  excludeDestSlots?: number[];
 }
 
 function idleJobState(): FileMoveJobState {
@@ -127,16 +129,31 @@ function pickDestination(
   simulatedFree: Map<number, number>,
   sizeBytes: number,
   method: AllocationMethod,
+  totals: Map<number, number>,
 ): number | null {
   const fitting = candidates.filter((slot) => (simulatedFree.get(slot) ?? 0) >= sizeBytes);
   if (fitting.length === 0) return null;
-  if (method === 'fill-up') {
+  if (['fill-up', 'ff', 'all', 'epff', 'epall'].includes(method)) {
     // mergerfs "ff": first branch, in configured order, with enough room - fills one disk before the next.
     return fitting[0]!;
   }
-  // most-free / high-water / single-disk: most-free is a reasonable stand-in for all three here -
-  // true high-water semantics depend on mergerfs's live capacity-fraction math, not worth
-  // reproducing exactly for a planning simulation (see realApplier.ts's own comment on this).
+  // Raw-disk mover approximates path-aware selectors by their space/random rule.
+  const free = (slot: number) => simulatedFree.get(slot) ?? 0;
+  const used = (slot: number) => (totals.get(slot) ?? free(slot)) - free(slot);
+  const usedPercent = (slot: number) => used(slot) / Math.max(1, totals.get(slot) ?? 1);
+  if (['pfrd', 'eppfrd', 'msppfrd'].includes(method)) {
+    let ticket = Math.random() * fitting.reduce((sum, slot) => sum + free(slot), 0);
+    for (const slot of fitting) {
+      ticket -= free(slot);
+      if (ticket < 0) return slot;
+    }
+    return fitting[fitting.length - 1]!;
+  }
+  if (['rand', 'eprand'].includes(method)) return fitting[Math.floor(Math.random() * fitting.length)]!;
+  if (['lfs', 'eplfs', 'msplfs'].includes(method)) return fitting.reduce((a, b) => free(b) < free(a) ? b : a);
+  if (['lus', 'eplus', 'msplus'].includes(method)) return fitting.reduce((a, b) => used(b) < used(a) ? b : a);
+  if (method === 'lup') return fitting.reduce((a, b) => usedPercent(b) < usedPercent(a) ? b : a);
+  // MFS remains the planner approximation for high-water and newest.
   return fitting.reduce((best, slot) => ((simulatedFree.get(slot) ?? 0) > (simulatedFree.get(best) ?? 0) ? slot : best));
 }
 
@@ -165,12 +182,17 @@ export class FileMoveService {
       throw new HttpError(409, 'Another move operation is already in progress.');
     }
 
-    const { sourceId, sourceMountpoint, shares, destMounts, excludeDestSlot } = params;
+    const { sourceId, sourceMountpoint, shares, destMounts, excludeDestSlot, excludeDestSlots = [] } = params;
+    const excluded = new Set([...(excludeDestSlot === undefined ? [] : [excludeDestSlot]), ...excludeDestSlots]);
 
     // Free space of every eligible destination disk, for the bin-pack simulation.
-    const destSlots = [...destMounts.keys()].filter((s) => s !== excludeDestSlot);
+    const destSlots = [...destMounts.keys()].filter((s) => !excluded.has(s));
     const freeEntries = await Promise.all(destSlots.map(async (s): Promise<[number, number]> => [s, await dfAvailBytes(destMounts.get(s)!)]));
     const simulatedFree = new Map<number, number>(freeEntries);
+    const totals = new Map<number, number>(await Promise.all(destSlots.map(async (s): Promise<[number, number]> => {
+      const fs = await statfs(destMounts.get(s)!);
+      return [s, fs.blocks * fs.bsize];
+    })));
 
     // Enumerate real files under each relevant share's directory on the source.
     const items: PlanItem[] = [];
@@ -201,8 +223,8 @@ export class FileMoveService {
 
     for (const item of items) {
       const share = shareByName.get(item.share)!;
-      const candidates = share.disks.filter((d) => d !== excludeDestSlot && simulatedFree.has(d));
-      const dest = pickDestination(candidates, simulatedFree, item.sizeBytes, share.allocationMethod);
+      const candidates = share.disks.filter((d) => !excluded.has(d) && simulatedFree.has(d));
+      const dest = pickDestination(candidates, simulatedFree, item.sizeBytes, share.allocationMethod, totals);
       if (dest === null) {
         fits = false;
         if (unfitExamples.length < MAX_UNFIT_EXAMPLES) {
@@ -218,7 +240,7 @@ export class FileMoveService {
     const totalBytes = items.reduce((s, i) => s + i.sizeBytes, 0);
     let unfitReason: string | null = null;
     if (!fits) {
-      const noOtherDiskShares = shares.filter((s) => s.disks.filter((d) => d !== excludeDestSlot).length === 0);
+      const noOtherDiskShares = shares.filter((s) => s.disks.filter((d) => !excluded.has(d)).length === 0);
       unfitReason =
         noOtherDiskShares.length > 0
           ? `Share(s) ${noOtherDiskShares.map((s) => `"${s.name}"`).join(', ')} have nowhere for their files to go. Add another disk to the share first.`

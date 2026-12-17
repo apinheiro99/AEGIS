@@ -83,12 +83,19 @@ export const nmdApi = {
       body: JSON.stringify({ device }),
     }),
   restoreDisk: (slot: number) => request<NmdCommandResult>(`/api/disks/${slot}/restore`, { method: 'POST' }),
-  shrinkArray: (dropSlots: number[], stopContainers = false) =>
+  shrinkArray: (dropSlots: number[], stopContainers = false, force = false) =>
     request<NmdCommandResult>('/api/array/shrink', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ dropSlots, stopContainers }),
+      body: JSON.stringify({ dropSlots, stopContainers, force }),
     }),
+  forceRemoveSlots: (dropSlots: number[]) =>
+    request<NmdCommandResult>('/api/array/shrink', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ dropSlots, stopContainers: true, force: true }),
+    }),
+  persistLayout: () => request<NmdCommandResult>('/api/array/persist-layout', { method: 'POST' }),
   reloadDriver: (stopContainers = false) =>
     request<NmdCommandResult>('/api/array/reload-driver', {
       method: 'POST',

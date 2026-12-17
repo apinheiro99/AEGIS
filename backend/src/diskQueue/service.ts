@@ -1,9 +1,12 @@
+import { mkdirSync, readFileSync, writeFileSync, renameSync, openSync, fsyncSync, closeSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { config } from '../config.js';
 import { randomUUID } from 'node:crypto';
 import type { CacheService } from '../cache/service.js';
 import { HttpError } from '../httpError.js';
 import type { ActivityStore } from '../activity/index.js';
 import type { LxcClient } from '../lxc/index.js';
-import type { NmdClient, NmdStatusResponse } from '../nmd/index.js';
+import { ArrayNotConfiguredError, type NmdClient, type NmdStatusResponse } from '../nmd/index.js';
 import type { ShareService } from '../shares/index.js';
 import {
   mountArrayDisksBestEffort,
@@ -30,6 +33,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 function describeItem(item: DiskQueueItem): string {
+  if (item.type === 'add-batch' || item.type === 'replace-batch') return item.label;
   if (item.type === 'add-cache-mirror') return `Cache mirror (${item.label})`;
   const input = item.input as { slot: number; device: string };
   const roleLabel = item.type === 'add-parity' ? 'Parity disk' : 'Data disk';
@@ -44,10 +48,7 @@ function describeItem(item: DiskQueueItem): string {
  * nmdctl call returning. A failure pauses the queue rather than skipping ahead, so nothing ever
  * runs against a possibly-inconsistent array without a human looking at it first (see runLoop).
  *
- * In-memory only, lost on a backend restart - same model as every other background job in this
- * app (FileMoveService, EmptyDiskService, CacheMoverService): nothing here is precious enough to
- * persist, and a mid-resync backend restart isn't a state this queue can safely resume into
- * anyway (the array itself, via nmdctl, is the actual source of truth for what's in progress).
+ * Durable queue; restart reconciliation observes committed recovery only, never replays a mutation.
  *
  * Also the single writer for these three operation types: routes/diskQueue.ts is the only caller
  * of nmd.addDisk()/cache.setup() left in the app (AddDiskDialog/CacheSetupDialog enqueue instead
@@ -70,7 +71,52 @@ export class DiskQueueService {
     private activity: ActivityStore,
     private shares: ShareService,
     private lxc: LxcClient,
-  ) {}
+  ) {
+    try {
+      const saved = JSON.parse(readFileSync(config.diskQueueConfigPath, 'utf8'));
+      if (!Array.isArray(saved)) throw new Error('Invalid persisted disk queue');
+      this.items = saved;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+    }
+  }
+
+  private persist(): void {
+    const path = config.diskQueueConfigPath;
+    mkdirSync(dirname(path), { recursive: true });
+    const tmp = path + '.tmp';
+    const fd = openSync(tmp, 'w', 0o600);
+    try { writeFileSync(fd, JSON.stringify(this.items)); fsyncSync(fd); }
+    finally { closeSync(fd); }
+    renameSync(tmp, path);
+    const dir = openSync(dirname(path), 'r');
+    try { fsyncSync(dir); } finally { closeSync(dir); }
+  }
+
+  async recover(): Promise<void> {
+    const running = this.items.find(i => i.status === 'running');
+    if (running) {
+      this.processing = true;
+      try {
+        // Never replay an interrupted topology mutation. Only observe a
+        // previously committed batch, identified by stable disk IDs.
+        if (running.phase !== 'awaiting-resync') throw new Error('Interrupted operation requires inspection; no changes replayed.');
+        const members = 'disks' in running.input ? running.input.disks :
+          'replacements' in running.input ? running.input.replacements : null;
+        if (!members) throw new Error('Interrupted operation cannot be reconciled automatically.');
+        const status = await this.nmd.getStatus();
+        if (!status.array.superblock?.startsWith('/') || status.array.state !== 'STARTED' ||
+            !members.every(d => status.disks.some(e => e.slot === d.slot && e.disk_id === d.diskId))) throw new Error('Interrupted layout does not match persisted array.');
+        await this.waitForResyncIdle();
+        const final = await this.nmd.getStatus();
+        if (!members.every(d => final.disks.some(e => e.slot === d.slot && e.disk_id === d.diskId && e.status === 'DISK_OK'))) throw new Error('Interrupted recovery did not complete.');
+        running.status = 'done'; running.phase = null; running.finishedAt = Date.now();
+      } catch (err) {
+        running.status = 'failed'; running.error = (err as Error).message; running.finishedAt = Date.now();
+      } finally { this.persist(); this.processing = false; }
+    }
+    this.kick();
+  }
 
   list(): DiskQueueState {
     return { items: [...this.items], paused: this.isPaused() };
@@ -94,7 +140,11 @@ export class DiskQueueService {
     const paths = new Set<string>();
     for (const item of this.items) {
       if (item.status === 'done') continue;
-      if ('device' in item.input) {
+      if ('replacements' in item.input) {
+        for (const disk of item.input.replacements) paths.add(disk.device);
+      } else if ('disks' in item.input) {
+        for (const disk of item.input.disks) paths.add(disk.device);
+      } else if ('device' in item.input) {
         paths.add(item.input.device);
       } else {
         paths.add(item.input.deviceA);
@@ -119,6 +169,29 @@ export class DiskQueueService {
       note: null,
     };
     this.items.push(item);
+    try { this.persist(); } catch (err) { this.items.pop(); throw err; }
+    this.kick();
+    return item;
+  }
+
+  enqueueBatch(disks: { slot: number; device: string; diskId: string }[], create: boolean): DiskQueueItem {
+    if (this.processing || this.items.some(i => i.status !== 'done')) throw new HttpError(409, 'Finish or clear the existing queue first.');
+    const item: DiskQueueItem = { id: randomUUID(), type: 'add-batch', input: { disks, create }, label: (create ? 'Create array: ' : 'Expand array: ') + disks.length + ' disks', status: 'queued', phase: null, enqueuedAt: Date.now(), startedAt: null, finishedAt: null, error: null, note: null };
+    this.items.push(item);
+    try { this.persist(); } catch (err) { this.items.pop(); throw err; }
+    this.kick();
+    return item;
+  }
+
+  enqueueReplacementBatch(replacements: { slot: number; device: string; diskId: string }[]): DiskQueueItem {
+    if (this.processing || this.items.some(i => i.status !== 'done')) throw new HttpError(409, 'Finish or clear the existing queue first.');
+    const item: DiskQueueItem = {
+      id: randomUUID(), type: 'replace-batch', input: { replacements },
+      label: 'Replace ' + replacements.length + ' data disk(s)', status: 'queued', phase: null,
+      enqueuedAt: Date.now(), startedAt: null, finishedAt: null, error: null, note: null,
+    };
+    this.items.push(item);
+    try { this.persist(); } catch (err) { this.items.pop(); throw err; }
     this.kick();
     return item;
   }
@@ -138,6 +211,7 @@ export class DiskQueueService {
       note: null,
     };
     this.items.push(item);
+    try { this.persist(); } catch (err) { this.items.pop(); throw err; }
     this.kick();
     return item;
   }
@@ -151,6 +225,7 @@ export class DiskQueueService {
     head.status = 'queued';
     head.phase = null;
     head.error = null;
+    this.persist();
     this.kick();
   }
 
@@ -165,6 +240,7 @@ export class DiskQueueService {
     if (item.status === 'done') throw new HttpError(409, 'Cannot remove a completed item - it is history only.');
     const wasFailed = item.status === 'failed';
     this.items.splice(idx, 1);
+    this.persist();
     if (wasFailed) this.kick();
   }
 
@@ -172,6 +248,7 @@ export class DiskQueueService {
    *  (unpausing to an empty queue). Running/done items are left alone. */
   clear(): void {
     this.items = this.items.filter((i) => i.status === 'running' || i.status === 'done');
+    this.persist();
   }
 
   private isPaused(): boolean {
@@ -196,6 +273,7 @@ export class DiskQueueService {
 
         head.status = 'running';
         head.startedAt = Date.now();
+        this.persist();
         try {
           await this.runItem(head);
           head.status = 'done';
@@ -207,11 +285,13 @@ export class DiskQueueService {
             this.activity.log(`${describeItem(head)} completed`, 'green').catch(() => {});
           }
           this.pruneHistory();
+          this.persist();
         } catch (err) {
           head.status = 'failed';
           head.phase = null;
           head.error = (err as Error).message;
           head.finishedAt = Date.now();
+          this.persist();
           this.activity.log(`${describeItem(head)} failed: ${head.error}`, 'red').catch(() => {});
           return; // pause - do not skip ahead to whatever's queued next
         }
@@ -237,7 +317,11 @@ export class DiskQueueService {
   }
 
   private async runItem(item: DiskQueueItem): Promise<void> {
-    if (item.type === 'add-cache-mirror') {
+    if (item.type === 'replace-batch') {
+      await this.runReplacementBatch(item);
+    } else if (item.type === 'add-batch') {
+      await this.runBatch(item);
+    } else if (item.type === 'add-cache-mirror') {
       await this.runCacheMirrorItem(item);
     } else {
       await this.runAddDiskItem(item);
@@ -252,9 +336,93 @@ export class DiskQueueService {
    * snapshot - a device could be gone, reformatted, or claimed by something else by the time this
    * item's turn actually comes up.
    */
+  private async runReplacementBatch(item: DiskQueueItem): Promise<void> {
+    if (!('replacements' in item.input)) throw new Error('Invalid replacement batch.');
+    item.phase = 'committing'; this.persist();
+    const status = await this.nmd.getStatus();
+    if (status.resync.active || status.resync.pending || status.resync.paused) throw new Error('Finish current parity operation first.');
+    if (!status.array.superblock?.startsWith('/')) throw new Error('Persistent superblock required.');
+    const available = await this.nmd.listAvailableDevices();
+    const replacements = item.input.replacements.map(r => {
+      const found = available.find(d => d.device === r.device && d.diskId === r.diskId);
+      const old = status.disks.find(d => d.slot === r.slot);
+      if (!found || found.locked || !found.sizeKb) throw new Error('Replacement device unavailable: ' + r.device);
+      if (!old || old.type !== 'data' || found.sizeKb < old.size_kb) throw new Error('Replacement for slot ' + r.slot + ' is missing or too small.');
+      return { slot: r.slot, device: found.partition ?? found.device, diskId: r.diskId };
+    });
+    let stopped: StoppedContainers = { dockerStopped: false, stoppedLxcNames: [] };
+    if (status.array.state === 'STARTED') {
+      stopped = await unmountArrayWithContainerRetry({ nmd: this.nmd, shares: this.shares, lxc: this.lxc, activity: this.activity }, true);
+      await this.nmd.stopArray();
+    }
+    try {
+      await this.nmd.replaceDisksBatch(replacements);
+      await mountArrayDisksBestEffort({ nmd: this.nmd, shares: this.shares, activity: this.activity }, 'Replacement rebuild started');
+      await restoreDockerAndAutostartLxc({ lxc: this.lxc, activity: this.activity });
+      item.phase = 'awaiting-resync'; this.persist();
+      await this.waitForResyncIdle();
+      const final = await this.nmd.getStatus();
+      for (const r of replacements) if (!final.disks.some(d => d.slot === r.slot && d.disk_id === r.diskId && d.status === 'DISK_OK')) throw new Error('Replacement did not become healthy: slot ' + r.slot);
+    } catch (err) {
+      if (stopped.dockerStopped || stopped.stoppedLxcNames.length) await restoreStoppedContainers(this.lxc, stopped).catch(() => {});
+      throw err;
+    }
+  }
+
+  private async runBatch(item: DiskQueueItem): Promise<void> {
+    if (!('disks' in item.input)) throw new Error('Invalid batch.');
+    const { disks, create } = item.input;
+    item.phase = 'committing';
+    this.persist();
+    const available = await this.nmd.listAvailableDevices();
+    const layout = disks.map(d => {
+      const match = available.find(a => a.diskId === d.diskId && a.device === d.device);
+      if (!match || match.locked || !match.sizeKb) throw new Error('Device changed or unavailable: ' + d.device);
+      return { ...d, device: match.partition ?? match.device, sizeKb: match.sizeKb };
+    });
+    const status = await this.nmd.getStatus().catch(err => {
+      if (create && err instanceof ArrayNotConfiguredError) return null;
+      throw err;
+    });
+    if (status?.resync.active || status?.resync.pending || status?.resync.paused) throw new Error('Finish the current parity operation first.');
+    const existing = status?.disks.filter(d => d.disk_id && d.disk_id !== 'none') ?? [];
+    if (create && existing.length) throw new Error('Creation requires an empty array.');
+    if (!create && (!existing.length || !status?.array.superblock?.startsWith('/') || existing.some(d => d.status !== 'DISK_OK'))) throw new Error('Expansion requires a healthy persistent array.');
+    if (layout.some(d => existing.some(e => e.slot === d.slot || e.disk_id === d.diskId))) throw new Error('Slot or disk already assigned.');
+    const data = [...existing.filter(d => d.type === 'data').map(d => d.size_kb), ...layout.filter(d => d.slot > 0 && d.slot < 29).map(d => d.sizeKb)];
+    const parity = [...existing.filter(d => d.type === 'P' || d.type === 'Q').map(d => d.size_kb), ...layout.filter(d => d.slot === 0 || d.slot === 29).map(d => d.sizeKb)];
+    if (!data.length) throw new Error('At least one data disk is required.');
+    if (parity.length && parity.some(p => p < Math.max(...data))) throw new Error('Parity must be at least as large as every data disk.');
+    // A new parity and uncleared data disks must not share the same recovery phase.
+    const addingParity = layout.some(d => d.slot === 0 || d.slot === 29);
+    if (!create && addingParity && layout.some(d => d.slot > 0 && d.slot < 29)) throw new Error('Add parity separately from data disks to preserve existing protection.');
+    if (status?.array.state === 'STARTED') {
+      let stopped: StoppedContainers = { dockerStopped: false, stoppedLxcNames: [] };
+      try {
+        stopped = await unmountArrayWithContainerRetry({ nmd: this.nmd, shares: this.shares, lxc: this.lxc, activity: this.activity }, true);
+        await this.nmd.stopArray();
+      } catch (err) {
+        await restoreStoppedContainers(this.lxc, stoppedContainersFromError(err, stopped));
+        throw err;
+      }
+    }
+    if (create) await this.nmd.createLayout(layout);
+    else for (const d of layout) await this.nmd.addDisk(d.slot, d.device, d.diskId, { autoStart: false });
+
+    // Batch assignment is deliberately configuration-only. The user may build a complete
+    // layout (data-only, or parity + data) while the array is stopped. No clear/rebuild/parity
+    // work begins until the explicit Start Array action. This mirrors the driver's own split
+    // between import/create and start NEW_ARRAY.
+    const final = await this.nmd.getStatus();
+    for (const d of layout) {
+      if (!final.disks.some(e => e.slot === d.slot && e.disk_id === d.diskId)) throw new Error('Disk assignment did not persist: ' + d.diskId);
+    }
+  }
+
   private async runAddDiskItem(item: DiskQueueItem): Promise<void> {
     const input = item.input as { slot: number; device: string };
     item.phase = 'committing';
+    this.persist();
 
     const available = await this.nmd.listAvailableDevices();
     const match = available.find((d) => d.device === input.device);
@@ -336,6 +504,7 @@ export class DiskQueueService {
     await this.nmd.parityCheck('CORRECT');
 
     item.phase = 'awaiting-resync';
+    this.persist();
     await this.waitForResyncIdle();
 
     // waitForResyncIdle() only proves the driver stopped resyncing, not that this item's disk
@@ -378,7 +547,7 @@ export class DiskQueueService {
         continue;
       }
       consecutiveFailures = 0;
-      if (!status.resync.active && !status.resync.pending) return;
+      if (!status.resync.active && !status.resync.pending && !status.resync.paused) return;
 
       if (!status.resync.active && status.resync.pending) {
         consecutivePendingOnly++;
@@ -403,6 +572,7 @@ export class DiskQueueService {
   private async runCacheMirrorItem(item: DiskQueueItem): Promise<void> {
     const input = item.input as { deviceA: string; deviceB: string };
     item.phase = 'formatting';
+    this.persist();
 
     const available = await this.nmd.listAvailableDevices();
     for (const dev of [input.deviceA, input.deviceB]) {

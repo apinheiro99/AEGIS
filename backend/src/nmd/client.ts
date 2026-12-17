@@ -41,6 +41,7 @@ export interface NmdClient {
   // wizard building a new array from scratch) where attempting a start
   // after every single disk is both wasted work and, for a parity-only or
   // otherwise still-incomplete array, a start nmdctl will just refuse.
+  createLayout(disks: { slot: number; device: string; diskId: string }[]): Promise<void>;
   addDisk(slot: number, device: string, diskId?: string, options?: { autoStart?: boolean }): Promise<AddDiskResult>;
   // The occupied-slot counterpart to addDisk(): unassigns the slot and
   // commits that via `start` first (this is the step that clears the old
@@ -50,6 +51,7 @@ export interface NmdClient {
   // device. If the caller actually wants the *same* disk back rather than
   // a different one, don't call this - see restoreUnassignedDisk(), and
   // only while the slot is still showing DISK_NP_MISSING (uncommitted).
+  replaceDisksBatch(replacements: { slot: number; device: string; diskId: string }[]): Promise<void>;
   replaceDisk(slot: number, device: string, diskId?: string): Promise<AddDiskResult>;
   // Undoes an *uncommitted* unassign - a slot still showing DISK_NP_MISSING
   // with its disk_id intact, before any `start` has run since the unassign.
@@ -78,7 +80,7 @@ export interface NmdClient {
   // caller (routes/array.ts) is responsible for unmounting shares/disks
   // first and remounting them after, same composition as /array/stop and
   // /array/start already use around stopArray()/startArray().
-  shrinkArray(dropSlots: number[]): Promise<NmdCommandResult>;
+  shrinkArray(dropSlots: number[], options?: { allowActiveData?: boolean; force?: boolean }): Promise<NmdCommandResult>;
   // Recovers from stale/inconsistent driver-side counters (mdNumMissing,
   // mdNumInvalid, etc. - they accumulate across import calls within a
   // module's lifetime and are never recomputed from scratch except by a
@@ -90,6 +92,7 @@ export interface NmdClient {
   // Same risk category as shrinkArray()'s module reload; the caller is
   // responsible for the same unmount-before/remount-after composition.
   reloadDriver(): Promise<NmdCommandResult>;
+  persistCurrentLayout(): Promise<NmdCommandResult>;
   // Puts an uploaded superblock file (still at its staged temp path) into
   // place and loads it, importing whatever disks match - the guided import
   // wizard's commit step, for bringing in a whole prior array's worth of

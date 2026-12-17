@@ -509,6 +509,19 @@ export function SettingsPage() {
     });
   };
 
+
+  const toggleMoveOnEnospc = async () => {
+    if (!settings) return;
+    const next = !settings.moveOnEnospc;
+    if (!next) {
+      const confirmed = window.confirm(
+        'Disable Move on ENOSPC?\n\nIf a write fills the physical disk mergerfs selected, the write can fail with “No space left on device” even when other disks in the pool still have free space. Large media copies are especially vulnerable.\n\nDisable anyway?'
+      );
+      if (!confirmed) return;
+    }
+    await update({ moveOnEnospc: next });
+  };
+
   const saveMinFreeSpace = async () => {
     const value = Number(minFreeSpaceDraft);
     if (!Number.isInteger(value) || value < 0) {
@@ -1027,7 +1040,17 @@ export function SettingsPage() {
 
           <div className={`settings-card${activeSection === 'shares' ? '' : ' settings-hidden'}`} data-section-id="shares">
             <div className="settings-card__title">{t('SettingsPage.shares.title')}</div>
-            <div className="settings-field">
+            <div className="toggle-row">
+              <div>
+                <div className="toggle-row__title">Move on ENOSPC</div>
+                <div className="toggle-row__desc">If a selected disk fills during a write, move the file to another eligible disk and continue instead of failing the write while the pool still has free space.</div>
+              </div>
+              <ToggleSwitch on={settings?.moveOnEnospc ?? true} onToggle={toggleMoveOnEnospc} label="Move on ENOSPC" disabled={!settings} />
+            </div>
+            {!settings?.moveOnEnospc && (
+              <div className="status-note status-note--error">Move on ENOSPC is disabled. A large copy can fail with “No space left on device” when the chosen disk fills even if other pool disks still have free space.</div>
+            )}
+            <div className="settings-field toggle-row--bordered">
               <div className="toggle-row__title">{t('SettingsPage.shares.minFreeSpaceTitle')}</div>
               <div className="toggle-row__desc">{t('SettingsPage.shares.minFreeSpaceDesc')}</div>
               <div className="settings-field__row">

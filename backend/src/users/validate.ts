@@ -12,6 +12,15 @@ function validatePassword(password: unknown): string {
   return password;
 }
 
+
+function validateOptionalUnixId(value: unknown, field: 'uid' | 'gid'): number | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1000 || value > 59999 || value === 65534) {
+    throw new HttpError(400, `${field.toUpperCase()} must be an integer from 1000 to 59999.`);
+  }
+  return value;
+}
+
 function validateGroups(groups: unknown): string[] {
   if (!Array.isArray(groups) || !groups.every((g) => typeof g === 'string' && NAME_RE.test(g))) {
     throw new HttpError(400, 'groups must be an array of valid group names.');
@@ -33,6 +42,8 @@ export function validateUserInput(input: unknown): UserInput {
     username: i.username,
     password: validatePassword(i.password),
     groups: i.groups === undefined ? [] : validateGroups(i.groups),
+    uid: validateOptionalUnixId(i.uid, 'uid'),
+    gid: validateOptionalUnixId(i.gid, 'gid'),
   };
 }
 

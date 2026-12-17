@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { systemApi } from '../api/systemApi';
 import type { MetricName, MetricPoint, MetricSeries } from '../types/metricsApi';
 import { useArrayStatus } from '../state/useArrayStatus';
 import { useSystemStats } from './useSystemStats';
 import type { MetricsLoadStatus, UseMetrics } from './useMetrics';
+import { useNetLive } from './useNetLive';
 
-const NET_POLL_MS = 3000;
 const DEFAULT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes of rolling history
 
 const BYTES_PER_IO_UNIT = 4096; // see backend/src/metrics/sampler.ts's own comment - same driver convention
@@ -32,6 +31,7 @@ interface DiskIoPrev {
  */
 export function useLiveMetrics(enabled: boolean, windowMs: number = DEFAULT_WINDOW_MS): UseMetrics {
   const stats = useSystemStats();
+  const net = useNetLive(enabled);
   const { status, temps } = useArrayStatus();
 
   const [seriesByMetric, setSeriesByMetric] = useState<Partial<Record<MetricName, MetricSeries[]>>>({});
@@ -82,6 +82,7 @@ export function useLiveMetrics(enabled: boolean, windowMs: number = DEFAULT_WIND
   useEffect(() => {
     if (!enabled || !status) return;
     const ts = Date.now();
+    const ioBySlot = new Map((status.io ?? []).map((sample) => [sample.slot, sample]));
     for (const disk of status.disks) {
       if (!disk.device || disk.device === 'none') continue;
       const key = String(disk.slot);
@@ -103,6 +104,12 @@ export function useLiveMetrics(enabled: boolean, windowMs: number = DEFAULT_WIND
         if (dtSec > 0 && dWrites >= 0) appendPoint('disk_write_kb_s', key, ts, (dWrites * BYTES_PER_IO_UNIT) / 1024 / dtSec);
       }
       diskIoPrevRef.current.set(disk.slot, { reads: disk.reads, writes: disk.writes, ts });
+
+      const io = ioBySlot.get(disk.slot);
+      if (io?.ready) {
+        appendPoint('disk_io_util_pct', key, ts, io.utilPct);
+        appendPoint('disk_latency_ms', key, ts, io.latencyMs);
+      }
     }
     publish();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,27 +117,12 @@ export function useLiveMetrics(enabled: boolean, windowMs: number = DEFAULT_WIND
 
   useEffect(() => {
     if (!enabled) return;
-    let mounted = true;
-    const poll = () => {
-      systemApi
-        .getNetLive()
-        .then((r) => {
-          if (!mounted) return;
-          const ts = Date.now();
-          if (typeof r.rxKbS === 'number') appendPoint('net_rx_kb_s', 'total', ts, r.rxKbS);
-          if (typeof r.txKbS === 'number') appendPoint('net_tx_kb_s', 'total', ts, r.txKbS);
-          publish();
-        })
-        .catch(() => {}); // best-effort - a transient failure just leaves the network chart's window a beat stale
-    };
-    poll();
-    const id = setInterval(poll, NET_POLL_MS);
-    return () => {
-      mounted = false;
-      clearInterval(id);
-    };
+    const ts = Date.now();
+    if (typeof net.rxKbS === 'number') appendPoint('net_rx_kb_s', 'total', ts, net.rxKbS);
+    if (typeof net.txKbS === 'number') appendPoint('net_tx_kb_s', 'total', ts, net.txKbS);
+    publish();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled]);
+  }, [enabled, net.rxKbS, net.txKbS]);
 
   return { seriesByMetric, status: loadStatus, error: null };
 }

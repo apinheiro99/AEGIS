@@ -12,11 +12,12 @@ import { formatBytesHuman } from '../utils/format';
 type ViewMode = MetricRange | 'live';
 
 const RANGES: { value: ViewMode; labelKey: string }[] = [
+  { value: 'live', labelKey: 'HistoryPage.rangeLive' },
+  { value: '10m', labelKey: 'HistoryPage.range10m' },
   { value: '1h', labelKey: 'HistoryPage.range1h' },
   { value: '24h', labelKey: 'HistoryPage.range24h' },
   { value: '7d', labelKey: 'HistoryPage.range7d' },
   { value: '30d', labelKey: 'HistoryPage.range30d' },
-  { value: 'live', labelKey: 'HistoryPage.rangeLive' },
 ];
 
 const ALL_METRICS: MetricName[] = [
@@ -28,6 +29,8 @@ const ALL_METRICS: MetricName[] = [
   'disk_read_kb_s',
   'disk_write_kb_s',
   'disk_usage_pct',
+  'disk_io_util_pct',
+  'disk_latency_ms',
 ];
 
 // Rotates for however many disks the array has - COLORS only has 4 semantic
@@ -50,6 +53,10 @@ function formatPercent(v: number): string {
 
 function formatKbs(v: number): string {
   return v >= 1024 ? `${(v / 1024).toFixed(1)} MB/s` : `${Math.round(v)} KB/s`;
+}
+
+function formatMs(v: number): string {
+  return `${v.toFixed(v >= 10 ? 0 : 1)} ms`;
 }
 
 export function HistoryPage() {
@@ -142,6 +149,16 @@ export function HistoryPage() {
           <div className="card metric-card">
             <div className="eyebrow">{t('HistoryPage.diskWriteEyebrow')}</div>
             <TimeSeriesChart series={perDiskSeries('disk_write_kb_s')} formatValue={formatKbs} />
+          </div>
+
+          <div className="card metric-card">
+            <div className="eyebrow">{t('HistoryPage.diskIoUtilEyebrow')}</div>
+            <TimeSeriesChart series={perDiskSeries('disk_io_util_pct')} formatValue={formatPercent} />
+          </div>
+
+          <div className="card metric-card">
+            <div className="eyebrow">{t('HistoryPage.diskLatencyEyebrow')}</div>
+            <TimeSeriesChart series={perDiskSeries('disk_latency_ms')} formatValue={formatMs} />
           </div>
 
           <div className="card metric-card metric-card--wide">

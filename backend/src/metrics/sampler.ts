@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { BlockIoTracker } from './blockIo.js';
 import type { NmdClient } from '../nmd/index.js';
 import type { SmartService } from '../smart/index.js';
 import type { SystemStatsService } from '../system/service.js';
@@ -28,6 +29,9 @@ export class MetricsSampler {
   private timer: NodeJS.Timeout | null = null;
   private diskIoPrev = new Map<number, DiskIoPrev>();
   private netRate = new NetRateTracker();
+  // Separate from /status's 2s live tracker: this one samples only at the persistent-history
+  // cadence, so dashboard polling cannot perturb the 60s deltas stored in metrics.db.
+  private blockIo = new BlockIoTracker();
   private tickCount = 0;
 
   constructor(
@@ -69,6 +73,9 @@ export class MetricsSampler {
       const assigned = status.disks.filter((d) => d.device && d.device !== 'none');
       const temps = await this.smart.getTemperatures(assigned.map((d) => d.device));
 
+      const blockIoSamples = await this.blockIo.sample(assigned);
+      const blockIoBySlot = new Map(blockIoSamples.map((s) => [s.slot, s]));
+
       for (const disk of assigned) {
         const key = String(disk.slot);
 
@@ -89,6 +96,12 @@ export class MetricsSampler {
           if (dtSec > 0 && dWrites >= 0) samples.push({ metric: 'disk_write_kb_s', key, value: (dWrites * BYTES_PER_IO_UNIT) / 1024 / dtSec });
         }
         this.diskIoPrev.set(disk.slot, { reads: disk.reads, writes: disk.writes, ts: now });
+
+        const io = blockIoBySlot.get(disk.slot);
+        if (io?.ready) {
+          samples.push({ metric: 'disk_io_util_pct', key, value: io.utilPct });
+          samples.push({ metric: 'disk_latency_ms', key, value: io.latencyMs });
+        }
       }
     } catch {
       // Array not started, or the driver call failed - skip disk metrics this tick; cpu/mem/net are still recorded above.

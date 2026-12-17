@@ -126,7 +126,12 @@ export function deriveDisks(
   diskLabels: Record<string, string> = {},
 ): { parity: DiskViewModel[]; data: DiskViewModel[]; all: DiskViewModel[] } {
   const arrayStarted = status.array.state === 'STARTED';
-  const sorted = [...status.disks].sort((a, b) => a.slot - b.slot);
+  // The driver reports placeholder slots (notably empty parity slot 0) with no identity,
+  // no device and zero size. Those are topology placeholders, not assigned disks, and must
+  // never render as real cards such as "Parity 1 / none / 0 GB".
+  const sorted = status.disks
+    .filter((d) => Boolean(d.disk_id && d.disk_id !== 'none') || Boolean(d.device && d.device !== 'none') || d.size_kb > 0)
+    .sort((a, b) => a.slot - b.slot);
   const all = sorted.map((d) =>
     deriveDisk(d, arrayStarted, temps[d.device], diskHealths[d.device], diskTypes[d.device], diskTransports[d.device], spinStates[d.device], diskLabels),
   );

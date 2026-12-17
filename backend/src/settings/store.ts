@@ -61,6 +61,7 @@ const DEFAULTS: AppSettings = {
   trustProxyAddress: '',
   notifications: { enabled: false, appriseUrls: '', eventTypes: DEFAULT_EVENT_TYPES },
   minFreeSpaceGb: 4,
+  moveOnEnospc: true,
   spinDownTimeoutMinutes: 0,
   diskLabels: {},
   containerWebUiUrls: {},

@@ -200,6 +200,20 @@
   gap: var(--space-md);
 }
 
+
+.parity-disk-grid {
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  margin-bottom: 14px;
+}
+
+/* Keep parity cards visually identical in footprint to data cards instead of
+   stretching the first parity card to fill the row. */
+.parity-disk-grid .disk-card--parity {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
 .disk-card {
   cursor: pointer;
   border-radius: 10px;
@@ -564,4 +578,253 @@
   .dashboard__sidebar {
     flex-basis: 100%;
   }
+}
+
+/* Lightweight live block-I/O telemetry. The data rides the existing 2s /status poll; these are
+   presentation-only rows, not another polling loop. */
+.disk-card__io {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--color-border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--color-text-dim);
+}
+
+.disk-card__io-head,
+.disk-card__io-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.disk-card__io-row + .disk-card__io-row {
+  margin-top: 4px;
+}
+
+.disk-card__activity {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.disk-card__activity-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+/* Full-width array observability strip. Ten compact cards fit across the 1600px desktop canvas;
+   breakpoints collapse naturally on narrower displays. */
+.dashboard__array {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.dashboard__array .disk-grid,
+.dashboard__array .disk-row {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dashboard__array .disk-row {
+  margin-bottom: 10px;
+}
+
+.dashboard__array .disk-card {
+  min-width: 0;
+  padding: 10px;
+}
+
+.dashboard__array .disk-card--parity {
+  min-width: 0;
+}
+
+.disk-card__meta-health {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.disk-card__io-badges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 7px;
+}
+
+.disk-card__io-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 3px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-dim);
+  opacity: 0.42;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.disk-card__io-badge--active {
+  opacity: 1;
+  background: color-mix(in oklch, currentColor 10%, transparent);
+}
+
+@keyframes disk-card-busy-pulse {
+  0%, 100% { opacity: 0.72; box-shadow: 0 0 0 0 transparent; }
+  50% { opacity: 1; box-shadow: 0 0 8px 1px color-mix(in oklch, var(--color-amber) 55%, transparent); }
+}
+
+.disk-card__io-badge--pulse {
+  animation: disk-card-busy-pulse 1.15s ease-in-out infinite;
+}
+
+.disk-card--mock {
+  border-style: dashed;
+  opacity: 0.86;
+}
+
+@media (max-width: 1350px) {
+  .dashboard__array .disk-grid,
+  .dashboard__array .disk-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (max-width: 850px) {
+  .dashboard__array .disk-grid,
+  .dashboard__array .disk-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 520px) {
+  .dashboard__array .disk-grid,
+  .dashboard__array .disk-row { grid-template-columns: 1fr; }
+}
+
+/* Compact state labels: no pills, fixed footprint, multiple states may light simultaneously. */
+.disk-card__io-badges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+
+.disk-card__io-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--color-text-dim);
+  opacity: 0.36;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  white-space: nowrap;
+}
+
+.disk-card__io-state--active {
+  opacity: 1;
+}
+
+.disk-card__io-state--pulse {
+  animation: disk-card-busy-text-pulse 1.15s ease-in-out infinite;
+}
+
+@keyframes disk-card-busy-text-pulse {
+  0%, 100% { opacity: 0.65; text-shadow: none; }
+  50% { opacity: 1; text-shadow: 0 0 7px var(--color-amber); }
+}
+
+/* Keep every telemetry line on one row so changing rates/latency never changes card height. */
+.dashboard__array .disk-card {
+  min-height: 188px;
+  height: 188px;
+  overflow: hidden;
+}
+
+.dashboard__array .disk-card__io-row,
+.dashboard__array .disk-card__row,
+.dashboard__array .disk-card__row--sub,
+.dashboard__array .disk-card__device {
+  white-space: nowrap;
+}
+
+.dashboard__array .disk-card__io-row {
+  font-size: 9px;
+}
+
+.dashboard__array .disk-card__device {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dashboard__array .disk-card__meta-health {
+  overflow: hidden;
+}
+
+/* Final compact vertical rhythm: one fixed height for parity and data cards, with enough room for
+   the data card's capacity bar + telemetry without clipping the latency row. */
+.dashboard__array .disk-card {
+  min-height: 174px;
+  height: 174px;
+}
+
+.dashboard__array .disk-card--data .disk-card__device {
+  margin-top: 3px;
+}
+
+.dashboard__array .disk-card--data .progress-track {
+  margin-top: 5px;
+}
+
+.dashboard__array .disk-card--data .disk-card__row {
+  margin-top: 5px;
+}
+
+.dashboard__array .disk-card--data .disk-card__row--sub {
+  margin-top: 4px;
+}
+
+.dashboard__array .disk-card__io {
+  margin-top: 5px;
+  padding-top: 5px;
+}
+
+.dashboard__array .disk-card__io-badges {
+  margin-bottom: 4px;
+}
+
+.dashboard__array .disk-card__io-row + .disk-card__io-row {
+  margin-top: 2px;
+}
+
+/* Match parity card vertical rhythm exactly to the data cards. */
+.dashboard__array .disk-card--parity .disk-card__device {
+  margin-top: 3px;
+}
+
+.dashboard__array .disk-card--parity .disk-card__row {
+  margin-top: 5px;
+}
+
+.dashboard__array .disk-card--parity .disk-card__row--sub {
+  margin-top: 4px;
+}
+
+/* Parity has no capacity bar; reserve the same visual slot with a thin divider so its internal
+   rhythm matches data-disk cards without implying any usage percentage. */
+.dashboard__array .disk-card--parity .disk-card__parity-spacer {
+  margin-top: 5px;
+  height: 5px;
+  border-top: 1px solid var(--color-border);
 }

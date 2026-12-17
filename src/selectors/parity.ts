@@ -3,18 +3,24 @@ import { isDegraded } from './status';
 import type { ParityViewModel } from '../types';
 import type { NmdStatusResponse, ParityCheckAction } from '../types/nmdApi';
 
+function splitEta(seconds: number): { days: number; hours: number; mins: number } {
+  const totalMins = Math.max(0, Math.round(seconds / 60));
+  const days = Math.floor(totalMins / 1440);
+  const hours = Math.floor((totalMins % 1440) / 60);
+  const mins = totalMins % 60;
+  return { days, hours, mins };
+}
+
 function formatEta(seconds: number): string {
   if (!seconds || seconds <= 0) return '-';
-  const mins = Math.round(seconds / 60);
-  if (mins < 60) return `${mins} min remaining`;
-  return `${Math.floor(mins / 60)}h ${mins % 60}m remaining`;
+  const { days, hours, mins } = splitEta(seconds);
+  return `${days}d ${hours}h ${mins}m remaining`;
 }
 
 function formatEtaCompact(seconds: number): string {
   if (!seconds || seconds <= 0) return '-';
-  const mins = Math.round(seconds / 60);
-  if (mins < 60) return `${mins}m remain`;
-  return `${Math.floor(mins / 60)}h ${mins % 60}m remain`;
+  const { days, hours, mins } = splitEta(seconds);
+  return `${days}d ${hours}h ${mins}m`;
 }
 
 /** resync is a single shared field - a new-disk clear or a parity rebuild uses the same progress

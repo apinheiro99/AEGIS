@@ -48,7 +48,7 @@ function buildBody(name: string, opts: ShareOpts): ShareInput {
 
 function addShareOptions<T extends Command>(cmd: T): T {
   return cmd
-    .requiredOption('--allocation <method>', 'most-free | fill-up | high-water | single-disk | cache-only')
+    .requiredOption('--allocation <method>', 'most-free | fill-up | high-water | single-disk | cache-only | pfrd | lup | mfs | lus | lfs | rand | ff | all | newest | eppfrd | epmfs | eplus | eplfs | eprand | epff | epall | msppfrd | mspmfs | msplfs | msplus')
     .option('--disks <slots>', 'comma-separated data disk slots, e.g. 1,2,3', '')
     .option('--all-disks', 'grow to cover any new data disk automatically')
     .option('--protocols <protocols>', 'comma-separated: smb,nfs', 'smb')

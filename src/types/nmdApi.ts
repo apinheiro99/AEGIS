@@ -95,10 +95,24 @@ export interface NmdDisk {
   filesystem?: NmdDiskFilesystem;
 }
 
+
+export interface NmdDiskIoSample {
+  slot: number;
+  device: string;
+  ready: boolean;
+  readBytesPerSec: number;
+  writeBytesPerSec: number;
+  readIops: number;
+  writeIops: number;
+  latencyMs: number;
+  utilPct: number;
+}
+
 export interface NmdStatusResponse {
   array: NmdArrayStatus;
   resync: NmdResyncStatus;
   disks: NmdDisk[];
+  io?: NmdDiskIoSample[];
 }
 
 export type ParityCheckAction = 'CORRECT' | 'NOCORRECT' | 'PAUSE' | 'RESUME' | 'CANCEL';

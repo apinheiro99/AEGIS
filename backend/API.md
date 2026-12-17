@@ -552,3 +552,14 @@ match for "which routes actually mutate something" (see `ApiTokenScope`'s doc co
 | GET | `/logs/sources` | - | Available log source ids/labels. |
 | GET | `/logs/:sourceId` | `?tail=&since=&window=` | Tails a system log source (journalctl-backed). `404` for an unknown source id. `since` (a cursor from a previous response) takes priority over `window` when both could apply. |
 | GET | `/metrics` | `?metrics=cpu_percent,mem_used_bytes&range=1h\|24h\|7d\|30d` | Batched historical time series for the History page's charts - comma-separated metric names in one request. `400` for an unknown metric name or range. |
+
+### Native mergerfs creation policies (local extension)
+
+The allocationMethod field also accepts: `pfrd`, `lup`, `mfs`, `lus`, `lfs`, `rand`, `ff`, `all`, `newest`, `eppfrd`, `epmfs`, `eplus`, `eplfs`, `eprand`, `epff`, `epall`, `msppfrd`, `mspmfs`, `msplfs`, `msplus`. These map directly to category.create when mounting multi-disk shares. Cache-first mounts still use ff. The raw-disk mover simulates space-based and random choices; existing-path/ancestor constraints and newest are approximated, not identical to FUSE.
+
+| POST | `/disk-queue/batch` | `{create: boolean, disks: [{slot, device, diskId}]}` | Queues a full initial layout or data-only batch expansion. |
+
+| POST | `/disk-queue/replace-batch` | `{replacements:[{slot,device,diskId}]}` | Queue parity-tolerance-aware multi-disk replacement. |
+| POST | `/disks/empty/batch/start` | `{slots:[...]}` | Evacuate multiple data disks while excluding all selected slots as destinations. |
+| POST | `/disks/empty/batch/commit` | `{slots:[...]}` | Remove a successfully evacuated disk set in one topology reconfiguration and update shares. |
+| POST | `/array/persist-layout` | none | Persist a healthy volatile array layout to the NonRAID superblock without rebuilding valid parity. |

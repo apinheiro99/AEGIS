@@ -128,7 +128,7 @@
     "rangeLive": "LIVE",
     "title": "History",
     "liveDesc": "Live - updating as new data arrives, last 10 minutes",
-    "rangeDesc": "CPU, memory, network, and per-disk temperature/read-write/usage over time",
+    "rangeDesc": "CPU, memory, network, and per-disk temperature/read-write/I/O/capacity over time",
     "waitingForLive": "Waiting for the first live sample…",
     "loadingHistory": "Loading history…",
     "diskLabel": "Disk {{slot}}",
@@ -144,7 +144,10 @@
     "diskTempEyebrow": "Disk Temperature",
     "diskReadEyebrow": "Disk Read",
     "diskWriteEyebrow": "Disk Write",
-    "diskUsageEyebrow": "Disk Usage"
+    "diskUsageEyebrow": "Disk Capacity",
+    "range10m": "10M",
+    "diskIoUtilEyebrow": "Disk I/O Utilization",
+    "diskLatencyEyebrow": "Disk Latency"
   },
   "LoginPage": {
     "invalidCredentials": "Invalid username or password.",

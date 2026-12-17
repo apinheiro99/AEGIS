@@ -7,6 +7,7 @@ import { HttpError } from '../httpError.js';
 import { getDiskType } from '../system/diskType.js';
 import type { NmdClient } from './client.js';
 import { ArrayNotConfiguredError, type AddDiskResult, type AvailableDevice, type ImportResult, type NmdCommandResult, type NmdStatusResponse, type ParityCheckAction } from './types.js';
+import { matchSlotToDisk, parseSuperblock } from './superblock.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -178,22 +179,85 @@ export class RealNmdClient implements NmdClient {
    * back - see the thrown error for the exact manual recovery command in
    * that case, the same one used tonight.
    */
-  async shrinkArray(dropSlots: number[]): Promise<NmdCommandResult> {
+  async shrinkArray(dropSlots: number[], options?: { allowActiveData?: boolean; force?: boolean }): Promise<NmdCommandResult> {
     const status = await this.getStatus();
-    if (status.array.state !== 'STARTED') {
+    if (status.array.state !== 'STARTED' && !options?.force) {
       throw new Error('Array must be started (so live device paths can be read) before shrinking it.');
     }
     if (dropSlots.length === 0) throw new Error('No slots given to drop.');
 
+    if ((status.resync.active || status.resync.pending || status.resync.paused) && !options?.force) throw new Error('Finish current recovery first.');
+    if (!status.array.superblock?.startsWith('/')) throw new Error('Persistent superblock required.');
+    if (new Set(dropSlots).size !== dropSlots.length) throw new Error('Duplicate slots.');
     for (const slot of dropSlots) {
       const d = status.disks.find((x) => x.slot === slot);
-      if (d && d.status === 'DISK_OK') {
-        throw new Error(`Slot ${slot} has an active disk (${d.device}) - unassign and commit that first.`);
+      if (!d) throw new Error('Unknown slot: ' + slot);
+      if (d.type === 'data' && d.status === 'DISK_OK' && !options?.allowActiveData && !options?.force) {
+        throw new Error(`Slot ${slot} has an active disk (${d.device}) - evacuate it first or unassign and commit it.`);
       }
     }
 
-    const keep = status.disks.filter((d) => d.status === 'DISK_OK' && !dropSlots.includes(d.slot));
-    if (keep.length === 0) throw new Error('Refusing to reconfigure to zero disks.');
+    let keep = options?.force
+      ? status.disks.filter((d) => !dropSlots.includes(d.slot) && d.disk_id && d.disk_id !== 'none' && d.device && d.device !== 'none')
+      : status.disks.filter((d) => d.status === 'DISK_OK' && !dropSlots.includes(d.slot));
+
+    // Force-remove is also a recovery/admin action and must work while the array is STOPPED.
+    // In that state nmdctl may not expose live device paths for retained slots, so rebuild the
+    // retained-member list from the persistent superblock + a fresh physical-device scan instead
+    // of requiring the array to be started merely to discover paths. This preserves every
+    // unselected member that can be matched by its recorded identity/size; it never silently
+    // drops an unselected superblock member just because the stopped status omitted its path.
+    if (options?.force && status.array.state !== 'STARTED') {
+      const superblockPath = this.resolveSuperblockPath(status.array.superblock);
+      let rawSuperblock: Buffer | null = null;
+      try {
+        rawSuperblock = await readFile(superblockPath);
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        const configuredSlots = status.disks
+          .filter((d) => d.disk_id && d.disk_id !== 'none')
+          .map((d) => d.slot);
+        const droppingEverything = configuredSlots.length > 0 && configuredSlots.every((slot) => dropSlots.includes(slot));
+        if (code !== 'ENOENT' || !droppingEverything) throw err;
+        // A freshly-created/invalid array can have live DISK_NEW members before a persistent
+        // superblock has ever been written. Force-removing every such member is equivalent to
+        // resetting the driver to a blank array, so there is deliberately nothing to preserve
+        // or reconstruct from disk here.
+        keep = [];
+      }
+
+      if (rawSuperblock) {
+        const parsed = parseSuperblock(rawSuperblock);
+        const scanned = await this.scanAllDisks();
+        const rebuilt = [] as typeof keep;
+        for (const slot of parsed.slots) {
+          if (dropSlots.includes(slot.slot)) continue;
+          const matched = matchSlotToDisk(slot, scanned);
+          if (matched.status !== 'ok' || !matched.disk?.diskId) {
+            throw new Error(`Could not safely locate retained slot ${slot.slot} while array is stopped - refusing to force-remove other slots.`);
+          }
+          const livePath = matched.disk.partition ?? matched.disk.device;
+          rebuilt.push({
+            slot: slot.slot,
+            type: slot.role === 'parity' ? 'P' : slot.role === 'parity2' ? 'Q' : 'data',
+            size_kb: slot.sizeKb,
+            size_gb: Math.round(slot.sizeKb / 1024 / 1024),
+            device: livePath.replace(/^\/dev\//, ''),
+            status: 'DISK_OK',
+            errors: 0,
+            reads: 0,
+            writes: 0,
+            disk_id: matched.disk.diskId,
+            disk_name: matched.disk.model ?? livePath,
+          });
+        }
+        keep = rebuilt;
+      }
+    }
+    if (!options?.force && (!keep.some(d => d.type === 'data') || !keep.some(d => d.type === 'P' || d.type === 'Q'))) throw new Error('Keep at least one data and one parity disk.');
+    if (!options?.force && status.disks.some(d => d.disk_id && d.disk_id !== 'none' && !dropSlots.includes(d.slot) && d.status !== 'DISK_OK')) throw new Error('Refusing to omit unhealthy retained member.');
+    const parityOnly = dropSlots.every(slot => slot === 0 || slot === 29);
+    if (!options?.force && parityOnly && status.disks.some(d => d.disk_id && d.disk_id !== 'none' && d.status !== 'DISK_OK')) throw new Error('Parity-only removal requires a healthy array.');
     for (const d of keep) {
       if (!d.device || d.device === 'none' || !d.disk_id || d.disk_id === 'none') {
         throw new Error(`Could not read a live device/id for slot ${d.slot} - refusing to proceed.`);
@@ -202,9 +266,19 @@ export class RealNmdClient implements NmdClient {
 
     const superblockPath = this.resolveSuperblockPath(status.array.superblock);
     const backupPath = `${superblockPath}.bak-shrink-${Date.now()}`;
+    let backedUpSuperblock = false;
 
-    await this.run(['stop']);
-    await this.runSystem('mv', [superblockPath, backupPath]);
+    if (status.array.state === 'STARTED') await this.run(['stop']);
+    try {
+      await this.runSystem('mv', [superblockPath, backupPath]);
+      backedUpSuperblock = true;
+    } catch (err) {
+      const configuredSlots = status.disks.filter((d) => d.disk_id && d.disk_id !== 'none').map((d) => d.slot);
+      const droppingEverything = options?.force && configuredSlots.length > 0 && configuredSlots.every((slot) => dropSlots.includes(slot));
+      if (!droppingEverything) throw err;
+      // No persistent file exists for a transient NEW_ARRAY/DISK_NEW layout. Dropping every
+      // configured member needs no backup because there is no persisted layout to preserve.
+    }
 
     try {
       await this.runSystem('modprobe', ['-r', 'nonraid']);
@@ -212,7 +286,7 @@ export class RealNmdClient implements NmdClient {
       // Module still loaded (or in an unknown state) but the old superblock is
       // safely backed up, not gone - restore the filename and surface the error
       // as-is; nothing kernel-side has changed yet at this point.
-      await this.runSystem('mv', [backupPath, superblockPath]).catch(() => {});
+      if (backedUpSuperblock) await this.runSystem('mv', [backupPath, superblockPath]).catch(() => {});
       throw err;
     }
 
@@ -224,7 +298,7 @@ export class RealNmdClient implements NmdClient {
       // same situation manually tonight.
       throw new Error(
         `Module reload failed after unloading - the array is currently down. ` +
-          `Run manually: sudo modprobe nonraid super=${superblockPath} (original superblock backed up at ${backupPath}). ` +
+          `Run manually: sudo modprobe nonraid super=${superblockPath}${backedUpSuperblock ? ` (original superblock backed up at ${backupPath})` : ''}. ` +
           `Underlying error: ${(err as Error).message}`,
       );
     }
@@ -233,15 +307,25 @@ export class RealNmdClient implements NmdClient {
       .slice()
       .sort((a, b) => a.slot - b.slot)
       .map((d) => `${d.slot}:/dev/${d.device}:${d.disk_id}`);
-    await this.run(['create', '-f', ...params]);
+    if (params.length > 0) {
+      await this.run(['create', '-f', ...params]);
+    }
 
-    await this.startArray();
-    const afterStart = await this.getStatus();
-    // See commitNewDisk()'s comment: resync.action holds a stale idle label
-    // even when nothing is pending - `pending` is the real signal.
-    if (afterStart.resync.pending) {
-      const pendingAction = afterStart.resync.action.trim().split(/\s+/)[0]!;
-      await this.run(['check', pendingAction]);
+    // Removing only a healthy parity member does not change any data stripe.
+    // Retain original slot numbers (Q coefficients depend on slot position).
+    if (parityOnly) {
+      const invalid = keep.some(d => d.slot === 0) ? '98 29' : '0 99';
+      await this.run(['set', 'invalidslot', invalid]);
+    }
+    if (params.length > 0 && keep.some((d) => d.type === 'data')) {
+      await this.startArray();
+      if (parityOnly) await this.run(['set', 'invalidslot', '0 29']);
+      const afterStart = await this.getStatus();
+      // Force removal is intentionally final: do not automatically kick a rebuild/check.
+      if (!options?.force && afterStart.resync.pending) {
+        const pendingAction = afterStart.resync.action.trim().split(/\s+/)[0]!;
+        await this.run(['check', pendingAction]);
+      }
     }
 
     // nmdctl's own mount command creates /mnt/diskN on demand but never
@@ -255,7 +339,7 @@ export class RealNmdClient implements NmdClient {
       await this.runSystem('rmdir', [`/mnt/disk${slot}`]).catch(() => {});
     }
 
-    return { ok: true, message: `Array reconfigured to ${keep.length} disks (backup of old superblock at ${backupPath}); parity rebuild started.` };
+    return { ok: true, message: options?.force ? `Force-removed slot(s) ${dropSlots.join(', ')}; ${keep.length} disk(s) remain${backedUpSuperblock ? ` (old superblock backed up at ${backupPath})` : ''}.` : `Array reconfigured to ${keep.length} disks (backup of old superblock at ${backupPath}); ${parityOnly ? 'retained parity preserved' : 'parity rebuild started'}.` };
   }
 
   /**
@@ -307,6 +391,35 @@ export class RealNmdClient implements NmdClient {
       await this.writeNmdCmd(`import ${d.slot} ${basename(d.device)} 0 ${d.sizeKb} 0 ${d.diskId}`);
     }
     return located.map((d) => ({ slot: d.slot, device: d.device }));
+  }
+
+  async persistCurrentLayout(): Promise<NmdCommandResult> {
+    const status = await this.getStatus();
+    if (status.array.superblock?.startsWith('/')) return { ok: true, message: 'Array already has a persistent superblock.' };
+    if (status.array.state !== 'STARTED' || status.resync.active || status.resync.pending || status.resync.paused) {
+      throw new Error('Array must be started, healthy and idle before persisting its layout.');
+    }
+    const members = status.disks.filter((d) => d.disk_id && d.disk_id !== 'none');
+    if (!members.length || members.some((d) => d.status !== 'DISK_OK')) throw new Error('Every assigned disk must be healthy before persisting the layout.');
+    if (!members.some((d) => d.type === 'data') || !members.some((d) => d.type === 'P' || d.type === 'Q')) throw new Error('A data disk and parity are required.');
+    for (const d of members) if (!d.device || d.device === 'none') throw new Error('Missing live device for slot ' + d.slot + '.');
+
+    await this.run(['stop']);
+    await this.runSystem('modprobe', ['-r', 'nonraid']);
+    await this.runSystem('modprobe', ['nonraid', 'super=' + DEFAULT_SUPERBLOCK_PATH]);
+    const params = members.slice().sort((a,b) => a.slot-b.slot).map((d) => d.slot + ':/dev/' + d.device + ':' + d.disk_id);
+    await this.run(['--super', DEFAULT_SUPERBLOCK_PATH, 'create', '-f', ...params]);
+    const hasP = members.some((d) => d.slot === 0);
+    const hasQ = members.some((d) => d.slot === 29);
+    const invalid = (hasP ? '98' : '0') + ' ' + (hasQ ? '99' : '29');
+    await this.run(['set', 'invalidslot', invalid]);
+    await this.startArray();
+    await this.run(['set', 'invalidslot', '0 29']);
+    const after = await this.getStatus();
+    if (!after.array.superblock?.startsWith('/') || after.disks.some((d) => d.disk_id && d.disk_id !== 'none' && d.status !== 'DISK_OK')) {
+      throw new Error('Persistent layout was created but did not return healthy; inspect before continuing.');
+    }
+    return { ok: true, message: 'Current healthy layout persisted to ' + DEFAULT_SUPERBLOCK_PATH + ' without rebuilding parity.' };
   }
 
   async reloadDriver(): Promise<NmdCommandResult> {
@@ -775,7 +888,7 @@ export class RealNmdClient implements NmdClient {
   /** Every currently-visible block device path this app is willing to consider - shared by listAvailableDevices() and findDeviceByDiskId(). */
   private async enumerateDevicePaths(): Promise<string[]> {
     const virtioMajors = await this.getVirtioMajors();
-    const majors = ['8', '65', '66', '67', '68', '69', '70', '71', ...virtioMajors];
+    const majors = ['8', '65', '66', '67', '68', '69', '70', '71', ...virtioMajors, ...((await execFileAsync("lsblk", ["-dn", "-o", "MAJ:MIN,NAME"])).stdout.split("\n").filter(l => /\s+nvme\d+n\d+$/.test(l)).map(l => l.trim().split(":" )[0]))];
     const { stdout } = await execFileAsync('lsblk', ['-n', '-d', '-p', '-I', majors.join(','), '-o', 'path']);
     return stdout
       .split('\n')
@@ -1021,6 +1134,27 @@ export class RealNmdClient implements NmdClient {
    * this is instead the call that bootstraps one (see commitNewDisk's
    * `bootstrap` param).
    */
+  async createLayout(disks: { slot: number; device: string; diskId: string }[]): Promise<void> {
+    const status = await this.getStatus().catch((err) => {
+      if (err instanceof ArrayNotConfiguredError) return null;
+      throw err;
+    });
+    if (status && (status.array.state !== 'STOPPED' || status.disks.some(d => d.disk_id && d.disk_id !== 'none'))) {
+      throw new Error('Creation requires an empty stopped array.');
+    }
+    for (const disk of disks) {
+      if (await this.isDeviceOrSiblingMounted(disk.device)) throw new Error('Mounted device: ' + disk.device);
+    }
+    // A manually loaded blank module may have no superblock path. Reload only
+    // an empty stopped instance, never an active or populated array.
+    if (status && !status.array.superblock?.startsWith('/')) {
+      await this.runSystem('modprobe', ['-r', 'nonraid']);
+      await this.runSystem('modprobe', ['nonraid', `super=${DEFAULT_SUPERBLOCK_PATH}`]);
+    }
+    // nmdctl create imports the entire layout in a single invocation.
+    await this.run(['--super', DEFAULT_SUPERBLOCK_PATH, 'create', '-f', ...disks.map(d => `${d.slot}:${d.device}:${d.diskId}`)]);
+  }
+
   async addDisk(slot: number, device: string, diskId?: string, options?: { autoStart?: boolean }): Promise<AddDiskResult> {
     let status: NmdStatusResponse | null;
     try {
@@ -1069,6 +1203,43 @@ export class RealNmdClient implements NmdClient {
    * it's irreversible. If the goal is actually restoring the *same* disk,
    * use restoreUnassignedDisk() instead, before this runs.
    */
+  async replaceDisksBatch(replacements: { slot: number; device: string; diskId: string }[]): Promise<void> {
+    const status = await this.getStatus();
+    if (status.array.state !== 'STOPPED') throw new Error('Array must be stopped before batch replacement.');
+    if (!replacements.length) throw new Error('No replacement disks supplied.');
+    if (new Set(replacements.map(r => r.slot)).size !== replacements.length) throw new Error('Duplicate replacement slot.');
+    const parityCount = status.disks.filter(d => (d.type === 'P' || d.type === 'Q') && d.status === 'DISK_OK').length;
+    if (replacements.length > parityCount) throw new Error('Replacement count exceeds current parity tolerance.');
+
+    const original = replacements.map(r => {
+      const disk = status.disks.find(d => d.slot === r.slot);
+      if (!disk || disk.type !== 'data') throw new Error('Batch replacement currently supports data slots only.');
+      if (!['DISK_OK', 'DISK_NP_DSBL'].includes(disk.status)) throw new Error('Slot ' + r.slot + ' is not in a replaceable state.');
+      return { ...r, old: disk };
+    });
+    for (const r of original) {
+      if (await this.isDeviceOrSiblingMounted(r.device)) throw new Error('Replacement device is mounted: ' + r.device);
+    }
+
+    // Disable every old member first, then commit all removals in one degraded
+    // start. With dual parity the driver supports two simultaneous missing data
+    // disks; with single parity the count gate above deliberately limits this to one.
+    for (const r of original) {
+      if (r.old.status !== 'DISK_NP_DSBL') await this.writeNmdCmd('import ' + r.slot + " '' 0 0 0 ''");
+    }
+    const afterUnassign = await this.getStatus();
+    await this.run(['start', afterUnassign.array.state]);
+    await this.run(['stop']);
+
+    // Stage all replacements before the final start so the driver sees one
+    // reconstruction action covering every invalid target.
+    for (const r of original) {
+      await this.commitNewDisk(r.slot, r.device, r.diskId, [], false);
+    }
+    await this.startArray();
+    await this.parityCheck('CORRECT');
+  }
+
   async replaceDisk(slot: number, device: string, diskId?: string): Promise<AddDiskResult> {
     const status = await this.getStatus();
     if (status.array.state === 'STARTED') {
