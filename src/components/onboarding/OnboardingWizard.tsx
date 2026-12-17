@@ -174,7 +174,7 @@ export function OnboardingWizard({ onFinish }: OnboardingWizardProps) {
     <div className="onboarding">
       <div className="onboarding__chrome">
         <div className="onboarding__brand">
-          <img src="/logo.png" alt="" className="onboarding__brand-logo" />
+          <img src="/aegis-logo.svg" alt="" className="onboarding__brand-logo" />
           <span className="onboarding__brand-title">{t('OnboardingWizard.brandTitle')}</span>
         </div>
         {step !== 'done' && (

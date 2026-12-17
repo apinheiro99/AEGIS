@@ -9,10 +9,10 @@
     "startCorrectingParityCheck": "Start Correcting Parity Check"
   },
   "Footer": {
-    "text": "NonRAID WebUI using NonRAID Kernel Driver. GNU General Public Licence."
+    "text": "AEGIS using the NonRAID kernel driver. GNU General Public Licence."
   },
   "Header": {
-    "brandTitle": "NonRAID",
+    "brandTitle": "AEGIS",
     "logOut": "Log out"
   },
   "HeaderSystemInfo": {

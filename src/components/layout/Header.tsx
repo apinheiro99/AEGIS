@@ -19,7 +19,7 @@ export function Header() {
       <div className="header__brand-group">
         <Link to="/" className="header__brand">
           <div className="header__title">{t('Header.brandTitle')}</div>
-          <img src="/logo.png" alt="" className="header__logo" />
+          <img src="/aegis-logo.svg" alt="" className="header__logo" />
         </Link>
         <HeaderClock />
       </div>

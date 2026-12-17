@@ -47,11 +47,11 @@
       "importChoiceTitle": "Import an existing array",
       "importChoiceDesc": "From a previous NonRAID or Unraid install.",
       "restoreChoiceTitle": "Restore a full config backup",
-      "restoreChoiceDesc": "Bring back everything from a previous NonRAID WebUI install with a config backup."
+      "restoreChoiceDesc": "Bring back everything from a previous AEGIS install with a config backup."
     },
     "restoreConfig": {
       "title": "Restore a full config backup",
-      "desc": "Bring back everything from a previous NonRAID WebUI install with a config backup. Pick where the backup is coming from.",
+      "desc": "Bring back everything from a previous AEGIS install with a config backup. Pick where the backup is coming from.",
       "fromUpload": "From an uploaded file…",
       "fromLocal": "From a local backup…",
       "fromRemote": "From a remote backup…"
@@ -89,7 +89,7 @@
       "backups": {
         "eyebrow": "Backups & Recovery",
         "title": "Don't lose this setup twice",
-        "body": "Back up NonRAID WebUI config locally or to 70+ providers via rclone. Settings → Backups sets it up; Settings → Recovery brings it back."
+        "body": "Back up AEGIS config locally or to 70+ providers via rclone. Settings → Backups sets it up; Settings → Recovery brings it back."
       }
     },
     "next": "Next",

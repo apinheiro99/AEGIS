@@ -40,7 +40,7 @@ export function LoginPage() {
     <div className="auth-screen">
       <div className="auth-card card">
         <div className="auth-card__brand">
-          <img src="/logo.png" alt="" className="auth-card__logo" />
+          <img src="/aegis-logo.svg" alt="" className="auth-card__logo" />
           <div className="auth-card__title">{t('LoginPage.brandTitle')}</div>
         </div>
         <div className="auth-card__subtitle">{t('LoginPage.subtitle')}</div>

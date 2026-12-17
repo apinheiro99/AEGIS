@@ -246,7 +246,7 @@
   },
   "UpdateSection": {
     "nonraidDriver": "NonRAID driver",
-    "nonraidWebui": "NonRAID WebUI",
+    "nonraidWebui": "AEGIS",
     "confirmTextNonraid": "Rebuilds the NonRAID kernel module via DKMS. New version is applied on reboot.",
     "confirmTextNonraidWebui": "This takes a pre-update snapshot, pulls the new release, rebuilds nonraid-webui, and restarts the backend. Nonraid will be unavailable during the process.",
     "checkFailed": "Check failed",

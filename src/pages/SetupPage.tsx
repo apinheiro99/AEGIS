@@ -32,7 +32,7 @@ export function SetupPage() {
     <div className="auth-screen">
       <div className="auth-card card">
         <div className="auth-card__brand">
-          <img src="/logo.png" alt="" className="auth-card__logo" />
+          <img src="/aegis-logo.svg" alt="" className="auth-card__logo" />
           <div className="auth-card__title">{t('SetupPage.brandTitle')}</div>
         </div>
         <div className="auth-card__subtitle">{t('SetupPage.subtitle')}</div>
