@@ -72,9 +72,9 @@ flowchart LR
     PUB --> SHARE
     PUB -->|"Unix RPC"| API
     API --> REM["rclone / destinos remotos"]
-    classDef core fill:#ffccbc,stroke:#bf360c,color:#3e1608;
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
     classDef host fill:#c8e6c9,stroke:#2e7d32,color:#123b17;
-    classDef edge fill:#b3e5fc,stroke:#0277bd,color:#0d2740;
+    classDef edge fill:#f3e8ff,stroke:#9333ea,color:#3b0764;
     class API core;
     class OS,NMD,DISK,SHARE host;
     class UI,CF,PUB,REM edge;
@@ -106,7 +106,7 @@ flowchart TB
     end
     B["Browser admin / CLI"] --> ADMIN
     C["Cloudflare Tunnel"] --> PUBLIC
-    classDef core fill:#ffccbc,stroke:#bf360c,color:#3e1608;
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
     classDef state fill:#fff9c4,stroke:#f9a825,color:#3d3200;
     classDef host fill:#c8e6c9,stroke:#2e7d32,color:#123b17;
     class ADMIN,PUBLIC core;
@@ -131,8 +131,8 @@ flowchart LR
     SH["Shared package"] -.-> P
     SH -.-> S
     SH -.-> PUB["Public share server"]
-    classDef ui fill:#b3e5fc,stroke:#0277bd,color:#0d2740;
-    classDef core fill:#ffccbc,stroke:#bf360c,color:#3e1608;
+    classDef ui fill:#f3e8ff,stroke:#9333ea,color:#3b0764;
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
     classDef state fill:#fff9c4,stroke:#f9a825,color:#3d3200;
     class P,A ui;
     class R,S,C,W core;
@@ -193,7 +193,7 @@ flowchart TB
     B["Cache Btrfs RAID1"] --> U
     U --> E["SMB / NFS / Browse / Public Links"]
     classDef disk fill:#c8e6c9,stroke:#2e7d32,color:#123b17;
-    classDef core fill:#ffccbc,stroke:#bf360c,color:#3e1608;
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
     class D,X,M,B disk;
     class N,U core;
 ```
@@ -243,7 +243,7 @@ flowchart LR
     D --> A["Ação explícita do operador"]
     A --> API["Backend API"]
     API --> RAW
-    classDef core fill:#ffccbc,stroke:#bf360c,color:#3e1608;
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
     class SEL,API core;
 ```
 
@@ -440,7 +440,7 @@ flowchart LR
     P --> G{"Explicit commit"}
     G --> R["Restore selected state"]
     R --> V["Reconcile / verify"]
-    classDef core fill:#ffccbc,stroke:#bf360c,color:#3e1608;
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
     class C,P,G,R core;
 ```
 
@@ -483,7 +483,7 @@ flowchart LR
     ST --> SD["systemd"]
     OS["Linux packages / driver"] --> SD
     STATE[("Persistent state")] --> SD
-    classDef core fill:#ffccbc,stroke:#bf360c,color:#3e1608;
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
     classDef state fill:#fff9c4,stroke:#f9a825,color:#3d3200;
     class B,ST,SD core;
     class STATE state;

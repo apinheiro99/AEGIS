@@ -1,10 +1,8 @@
-<p align="center">
-  <img src="./public/aegis-logo.svg" width="180" alt="AEGIS logo">
-</p>
+<p align="center"><img src="./public/aegis-banner.svg" alt="AEGIS — Adaptive Storage Platform"></p>
 
 <h1 align="center">AEGIS</h1>
 <p align="center"><strong>Adaptive Engine for Governance and Integrity of Storage</strong></p>
-<p align="center">A self-hosted Linux storage control plane for discovering, operating, protecting, and automating heterogeneous storage.</p>
+<p align="center"><strong>Adaptive Storage Platform</strong> for discovering, protecting and orchestrating heterogeneous Linux storage.</p>
 
 <p align="center">
   <img alt="Debian 13" src="https://img.shields.io/badge/Debian_13-supported-A81D33?logo=debian&logoColor=white">
@@ -14,13 +12,12 @@
   <img alt="License GPL-2.0" src="https://img.shields.io/badge/license-GPL--2.0-blue">
 </p>
 
-<p align="center"><img src="./public/Screenshot.png" alt="AEGIS dashboard"></p>
 
 ## Why AEGIS
 
 AEGIS is an engineering-focused storage platform built to turn a clean Linux host and raw disks into an observable, manageable storage system. The project combines host-level storage operations with a modern Web UI, REST API, CLI/TUI, authentication, automation, recovery workflows, and operational telemetry.
 
-The current implementation uses the **NonRAID kernel driver** as its array engine while AEGIS owns the surrounding control plane and product experience. The architecture is being evolved toward broader storage orchestration without hiding the underlying Linux primitives.
+AEGIS is designed around **two complementary protection models: NonRAID and SnapRAID**, with mergerFS providing unified file-level aggregation. NonRAID supplies the current real-time array engine; SnapRAID is the approved asynchronous parity direction. AEGIS owns the control plane around discovery, policy, lifecycle, observability and recovery while keeping the underlying Linux primitives explicit.
 
 ## What it does today
 
@@ -44,19 +41,18 @@ The staging model intentionally starts from a clean Debian host with raw virtual
 
 ## Architecture at a glance
 
-```text
-Browser / CLI
-     │
-     ▼
-React Web UI ────── REST API / Express
-                         │
-          ┌──────────────┼───────────────┐
-          ▼              ▼               ▼
-     NonRAID/nmdctl   Linux host      Services
-     disk + parity    systemd         SMB/NFS
-          │           SMART           rclone
-          ▼           users           Docker/LXC
-   block devices      metrics         Cloudflare
+```mermaid
+flowchart LR
+    OP[Operator] --> UI[React Web UI / CLI]
+    UI --> API[TypeScript / Express control plane]
+    API --> DISC[Disk discovery + identity]
+    API --> NR[NonRAID / nmdctl]
+    API -. approved direction .-> SR[SnapRAID]
+    NR --> DISKS[Heterogeneous block devices]
+    SR --> DISKS
+    DISKS --> M[mergerFS / shares]
+    API --> HOST[systemd / SMART / users / metrics]
+    M --> NET[SMB / NFS / Browse / Public Links]
 ```
 
 The privileged backend is the orchestration boundary for host operations. Public share delivery is isolated in a separate unprivileged process and communicates with the backend through a narrow local RPC boundary.

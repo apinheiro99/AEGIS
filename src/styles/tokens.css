@@ -13,7 +13,7 @@
   --color-text-secondary: oklch(0.42 0.02 260);
   --color-text-dim: oklch(0.56 0.02 260);
 
-  --color-blue: oklch(0.55 0.16 240);
+  --color-blue: oklch(0.62 0.19 52);
   --color-green: oklch(0.55 0.14 145);
   --color-amber: oklch(0.58 0.15 75);
   --color-red: oklch(0.55 0.2 25);
@@ -21,7 +21,7 @@
   /* Extra chart-line swatches beyond the 4 semantic colors above — see
      HistoryPage.tsx's DISK_PALETTE. */
   --color-chart-purple: oklch(0.55 0.17 293);
-  --color-chart-cyan: oklch(0.52 0.13 200);
+  --color-chart-cyan: oklch(0.58 0.18 305);
   --color-chart-pink: oklch(0.55 0.2 350);
   --color-chart-lime: oklch(0.5 0.16 128);
 
@@ -59,13 +59,13 @@
     --color-text-secondary: oklch(0.68 0.02 260);
     --color-text-dim: oklch(0.52 0.02 260);
 
-    --color-blue: oklch(0.68 0.14 240);
+    --color-blue: oklch(0.72 0.19 52);
     --color-green: oklch(0.72 0.15 145);
     --color-amber: oklch(0.78 0.15 80);
     --color-red: oklch(0.64 0.19 25);
 
     --color-chart-purple: oklch(0.75 0.14 293);
-    --color-chart-cyan: oklch(0.79 0.13 200);
+    --color-chart-cyan: oklch(0.75 0.18 305);
     --color-chart-pink: oklch(0.72 0.18 350);
     --color-chart-lime: oklch(0.77 0.18 128);
   }
@@ -82,13 +82,13 @@
   --color-text-secondary: oklch(0.68 0.02 260);
   --color-text-dim: oklch(0.52 0.02 260);
 
-  --color-blue: oklch(0.68 0.14 240);
+  --color-blue: oklch(0.72 0.19 52);
   --color-green: oklch(0.72 0.15 145);
   --color-amber: oklch(0.78 0.15 80);
   --color-red: oklch(0.64 0.19 25);
 
   --color-chart-purple: oklch(0.75 0.14 293);
-  --color-chart-cyan: oklch(0.79 0.13 200);
+  --color-chart-cyan: oklch(0.75 0.18 305);
   --color-chart-pink: oklch(0.72 0.18 350);
   --color-chart-lime: oklch(0.77 0.18 128);
 }

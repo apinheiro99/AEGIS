@@ -1,13 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
   <title id="title">AEGIS</title><desc id="desc">AEGIS shield and storage mark</desc>
-  <defs>
-    <linearGradient id="g" x1="70" y1="60" x2="430" y2="455" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#22d3ee"/><stop offset="0.48" stop-color="#3b82f6"/><stop offset="1" stop-color="#7c3aed"/>
-    </linearGradient>
-  </defs>
-  <path d="M256 34 430 96v132c0 112-69 204-174 250C151 432 82 340 82 228V96L256 34Z" fill="#07111f" stroke="url(#g)" stroke-width="22" stroke-linejoin="round"/>
+  <defs><linearGradient id="g" x1="75" y1="60" x2="430" y2="450" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb000"/><stop offset=".48" stop-color="#ff6a00"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+  <path d="M256 34 430 96v132c0 112-69 204-174 250C151 432 82 340 82 228V96L256 34Z" fill="#0b0710" stroke="url(#g)" stroke-width="22" stroke-linejoin="round"/>
   <path d="m256 112-103 202h48l22-45h67l22 45h48L256 112Zm0 82 19 39h-38l19-39Z" fill="url(#g)"/>
-  <rect x="176" y="330" width="160" height="48" rx="14" fill="url(#g)"/>
-  <rect x="176" y="390" width="160" height="48" rx="14" fill="url(#g)"/>
-  <circle cx="307" cy="354" r="7" fill="#07111f"/><circle cx="307" cy="414" r="7" fill="#07111f"/>
+  <rect x="176" y="330" width="160" height="48" rx="14" fill="url(#g)"/><rect x="176" y="390" width="160" height="48" rx="14" fill="url(#g)"/>
+  <circle cx="307" cy="354" r="7" fill="#0b0710"/><circle cx="307" cy="414" r="7" fill="#0b0710"/>
 </svg>
