@@ -16,6 +16,8 @@ export function AddUserModal({ existingUsernames, onCancel, onSubmit }: AddUserM
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [uid, setUid] = useState('');
+  const [gid, setGid] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -26,6 +28,9 @@ export function AddUserModal({ existingUsernames, onCancel, onSubmit }: AddUserM
     if (existingUsernames.includes(username)) return t('AddUserModal.alreadyExists', { username });
     if (password.length < MIN_PASSWORD_LENGTH) return t('AddUserModal.passwordTooShort', { minLength: MIN_PASSWORD_LENGTH });
     if (password !== confirmPassword) return t('AddUserModal.passwordsDontMatch');
+    for (const [label, value] of [['UID', uid], ['GID', gid]] as const) {
+      if (value && (!/^\d+$/.test(value) || Number(value) < 1000 || Number(value) > 59999)) return `${label} must be between 1000 and 59999.`;
+    }
     return null;
   };
 
@@ -39,7 +44,7 @@ export function AddUserModal({ existingUsernames, onCancel, onSubmit }: AddUserM
 
     setSubmitting(true);
     setError(null);
-    const ok = await onSubmit({ username, password, groups: [] });
+    const ok = await onSubmit({ username, password, groups: [], ...(uid ? { uid: Number(uid) } : {}), ...(gid ? { gid: Number(gid) } : {}) });
     setSubmitting(false);
     if (!ok) setError(t('AddUserModal.requestFailed'));
   };
@@ -67,6 +72,18 @@ export function AddUserModal({ existingUsernames, onCancel, onSubmit }: AddUserM
               autoFocus
             />
           </label>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <label className="form-field">
+              <span className="form-field__label">UID (optional)</span>
+              <input className="history-input" style={{ width: '100%' }} inputMode="numeric" value={uid} onChange={(e) => setUid(e.target.value)} placeholder="Automatic" />
+            </label>
+            <label className="form-field">
+              <span className="form-field__label">GID (optional)</span>
+              <input className="history-input" style={{ width: '100%' }} inputMode="numeric" value={gid} onChange={(e) => setGid(e.target.value)} placeholder="Automatic" />
+            </label>
+          </div>
+          <div className="status-note">Leave blank for automatic IDs. For migrations, enter the original numeric UID/GID (for example Plex 3001 / 3001).</div>
 
           <label className="form-field">
             <span className="form-field__label">{t('AddUserModal.passwordLabel')}</span>

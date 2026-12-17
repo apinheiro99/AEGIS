@@ -26,6 +26,27 @@ function mergerfsPolicy(method: AllocationMethod): string {
       // msppfrd/msplus). mergerfs 2.33.5 silently accepted the invalid bare `msp` and only
       // segfaulted later on an actual write; 2.42.0 correctly rejects it up front.
       return 'mspmfs';
+    case 'pfrd':
+    case 'lup':
+    case 'mfs':
+    case 'lus':
+    case 'lfs':
+    case 'rand':
+    case 'ff':
+    case 'all':
+    case 'newest':
+    case 'eppfrd':
+    case 'epmfs':
+    case 'eplus':
+    case 'eplfs':
+    case 'eprand':
+    case 'epff':
+    case 'epall':
+    case 'msppfrd':
+    case 'mspmfs':
+    case 'msplfs':
+    case 'msplus':
+      return method;
     case 'single-disk':
       return 'ff'; // irrelevant - single-disk shares are bind-mounted, not pooled
     case 'cache-only':
@@ -284,7 +305,8 @@ export class RealShareApplier implements ShareApplier {
       // unaffected. This is the real root cause behind what looked like a guest-only SMB gap.
       // Safe here specifically because this process runs as root - allow_other otherwise needs
       // `user_allow_other` in /etc/fuse.conf, which only matters for a non-root mounting process.
-      await run('mergerfs', ['-o', `allow_other,category.create=${policy},use_ino,minfreespace=${ctx.minFreeSpaceGb}G`, branches.join(':'), mountPoint]);
+      const moveOnEnospc = ctx.moveOnEnospc ? ',moveonenospc=true' : ',moveonenospc=false';
+      await run('mergerfs', ['-o', `allow_other,category.create=${policy},use_ino,minfreespace=${ctx.minFreeSpaceGb}G${moveOnEnospc}`, branches.join(':'), mountPoint]);
     }
 
     return { ok: true, message: `Share "${share.name}" mounted at ${mountPoint} (${branches.length} disk${branches.length === 1 ? '' : 's'})` };

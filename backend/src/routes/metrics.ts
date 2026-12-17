@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { METRIC_NAMES, type MetricName, type MetricsService } from '../metrics/index.js';
 
 const RANGE_MS: Record<string, number> = {
+  '10m': 10 * 60 * 1000,
   '1h': 60 * 60 * 1000,
   '24h': 24 * 60 * 60 * 1000,
   '7d': 7 * 24 * 60 * 60 * 1000,

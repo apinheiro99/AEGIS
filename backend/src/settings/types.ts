@@ -190,6 +190,10 @@ export interface AppSettings {
   // 4096 (4G), a sane margin on real multi-TB disks but one that silently
   // makes every branch ineligible (ENOSPC on every write) on small disks.
   minFreeSpaceGb: number;
+  // mergerfs moveonenospc: when a write hits ENOSPC on the selected branch, mergerfs can move
+  // the partially-written file to another eligible branch and continue instead of failing the
+  // client write even though the pool still has free space elsewhere.
+  moveOnEnospc: boolean;
   // ATA standby timeout for HDD array disks (parity + data), in minutes - 0 means never. Applied
   // via hdparm -S (system/hdparm.ts's applySpinDownTimeout), reapplied on save/array-start/boot
   // since the drive's own timer doesn't persist across a power cycle.
@@ -239,6 +243,7 @@ export type AppSettingsUpdate = Partial<{
     eventTypes?: Partial<Record<NotificationEventType, Partial<NotificationChannelToggle>>>;
   };
   minFreeSpaceGb: number;
+  moveOnEnospc: boolean;
   spinDownTimeoutMinutes: number;
   // A key mapped to '' removes that disk's label - see mergeStringRecord() in store.ts.
   diskLabels: Partial<Record<string, string>>;

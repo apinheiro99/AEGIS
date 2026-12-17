@@ -1,11 +1,11 @@
-export type DiskQueueItemType = 'add-parity' | 'add-data' | 'add-cache-mirror';
+export type DiskQueueItemType = 'add-parity' | 'add-data' | 'add-cache-mirror' | 'add-batch' | 'replace-batch';
 export type DiskQueueItemStatus = 'queued' | 'running' | 'done' | 'failed';
 export type DiskQueueItemPhase = 'committing' | 'awaiting-resync' | 'formatting' | null;
 
 export interface DiskQueueItem {
   id: string;
   type: DiskQueueItemType;
-  input: { slot: number; device: string } | { deviceA: string; deviceB: string };
+  input: { slot: number; device: string } | { deviceA: string; deviceB: string } | { disks: { slot: number; device: string; diskId: string }[]; create: boolean } | { replacements: { slot: number; device: string; diskId: string }[] };
   status: DiskQueueItemStatus;
   phase: DiskQueueItemPhase;
   label: string; // captured at enqueue time, e.g. device model(s)

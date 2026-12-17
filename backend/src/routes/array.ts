@@ -155,6 +155,15 @@ export function arrayRouter(nmd: NmdClient, settingsStore: SettingsStore, activi
       // them (mirrors ShareService.unmountAll on the /array/stop side).
       await mountArrayDisksBestEffort({ nmd, shares, activity }, 'Array started');
 
+      // Assignment is configuration-only. Once the user explicitly clicks Start Array, kick
+      // whatever operation the driver says is pending (initial parity build, data-disk clear,
+      // reconstruction, etc.). parityCheck('CORRECT') already translates CORRECT into the
+      // driver's exact pending action when the pending operation is not an ordinary check.
+      const afterStart = await nmd.getStatus();
+      if (afterStart.resync.pending && !afterStart.resync.active && !afterStart.resync.paused) {
+        await nmd.parityCheck('CORRECT');
+      }
+
       // Best-effort recovery from /array/stop's own stopContainers path (see there for why a
       // successful stop never restarts Docker/LXC itself): if that left docker.service stopped -
       // e.g. the array was stopped, then started again in the same session without anyone manually
@@ -393,6 +402,7 @@ export function arrayRouter(nmd: NmdClient, settingsStore: SettingsStore, activi
     // root relocated there) can still hold the array's other disks busy during the unmount this
     // needs before nmdctl can reconfigure anything.
     const stopContainers = req.body?.stopContainers === true;
+    const force = req.body?.force === true;
     let stopped: StoppedContainers = { dockerStopped: false, stoppedLxcNames: [] };
 
     try {
@@ -401,8 +411,9 @@ export function arrayRouter(nmd: NmdClient, settingsStore: SettingsStore, activi
       await shares.unmountAll();
       stopped = await unmountArrayWithContainerRetry({ nmd, shares, lxc, activity }, stopContainers);
 
-      const result = await nmd.shrinkArray(dropSlots);
-      await mountArrayDisksBestEffort({ nmd, shares, activity }, 'Array reconfigured');
+      const result = await nmd.shrinkArray(dropSlots, { allowActiveData: force, force });
+      await shares.dropDiskSlots(dropSlots);
+      await mountArrayDisksBestEffort({ nmd, shares, activity }, force ? 'Disk force-removal completed' : 'Array reconfigured');
       const text = `Array reconfigured, dropping slot(s) ${dropSlots.join(', ')}`;
       activity.log(text, 'amber', 'arrayReconfigured').catch(() => {});
       notifyEvent(settingsStore, 'arrayReconfigured', 'NonRAID: array reconfigured', text);
@@ -412,6 +423,22 @@ export function arrayRouter(nmd: NmdClient, settingsStore: SettingsStore, activi
       // the array is presumably still running (or at worst needs the same manual recovery this
       // action always risked, unrelated to Docker/LXC) and there's no reason for them to stay down.
       // See /array/stop's own comment on why this goes through stoppedContainersFromError().
+      await restoreStoppedContainers(lxc, stoppedContainersFromError(err, stopped));
+      res.status(502).json({ error: (err as Error).message });
+    }
+  });
+
+  router.post('/array/persist-layout', async (_req, res) => {
+    let stopped: StoppedContainers = { dockerStopped: false, stoppedLxcNames: [] };
+    try {
+      await shares.unmountAll();
+      stopped = await unmountArrayWithContainerRetry({ nmd, shares, lxc, activity }, true);
+      const result = await nmd.persistCurrentLayout();
+      await mountArrayDisksBestEffort({ nmd, shares, activity }, 'Persistent array layout created');
+      await restoreDockerAndAutostartLxc({ lxc, activity });
+      activity.log('Array layout persisted to superblock', 'green').catch(() => {});
+      res.json(result);
+    } catch (err) {
       await restoreStoppedContainers(lxc, stoppedContainersFromError(err, stopped));
       res.status(502).json({ error: (err as Error).message });
     }

@@ -116,6 +116,9 @@ export function settingsRouter(store: SettingsStore, nmd: NmdClient, activity: A
           throw new Error('minFreeSpaceGb must be a non-negative integer (GB).');
         }
       }
+      if ('moveOnEnospc' in patch && typeof patch.moveOnEnospc !== 'boolean') {
+        throw new Error('moveOnEnospc must be a boolean.');
+      }
       if ('spinDownTimeoutMinutes' in patch) {
         if (typeof patch.spinDownTimeoutMinutes !== 'number' || !Number.isInteger(patch.spinDownTimeoutMinutes) || patch.spinDownTimeoutMinutes < 0) {
           throw new Error('spinDownTimeoutMinutes must be a non-negative integer.');
@@ -211,12 +214,11 @@ export function settingsRouter(store: SettingsStore, nmd: NmdClient, activity: A
         }
       }
       const updated = await store.update(patch);
-      if ('minFreeSpaceGb' in patch) {
-        // mergerfs's minfreespace is a mount option - only takes effect on
-        // (re)mount, so reapply every currently-mounted share now rather
-        // than leaving them on the old value until the next backend restart.
+      if ('minFreeSpaceGb' in patch || 'moveOnEnospc' in patch) {
+        // Both are mergerfs mount options and only take effect on (re)mount.
         await shares.remountAll();
-        activity.log(`Minimum free space set to ${patch.minFreeSpaceGb} GB`, 'blue').catch(() => {});
+        if ('minFreeSpaceGb' in patch) activity.log(`Minimum free space set to ${patch.minFreeSpaceGb} GB`, 'blue').catch(() => {});
+        if ('moveOnEnospc' in patch) activity.log(patch.moveOnEnospc ? 'Move on ENOSPC enabled' : 'Move on ENOSPC disabled', patch.moveOnEnospc ? 'green' : 'red').catch(() => {});
       }
       if ('spinDownTimeoutMinutes' in patch) {
         // Best-effort, same as array-start/boot-time reapplication (see routes/array.ts,

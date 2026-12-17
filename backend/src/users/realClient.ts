@@ -102,6 +102,34 @@ function parseGetentGroup(stdout: string): { name: string; gid: number; members:
     });
 }
 
+type UnixUserRecord = { username: string; uid: number; gid: number; gecos: string; shell: string };
+const MANAGED_GECOS = 'NonRAID managed';
+async function unixUserByName(username: string): Promise<UnixUserRecord | null> {
+  try {
+    const { stdout } = await run('getent', ['passwd', username]);
+    const [name, , uidStr, gidStr, gecos, , shell] = stdout.trim().split(':');
+    const uid = Number(uidStr), gid = Number(gidStr);
+    if (!name || !Number.isInteger(uid) || !Number.isInteger(gid)) return null;
+    return { username: name, uid, gid, gecos: gecos ?? '', shell: shell ?? '' };
+  } catch { return null; }
+}
+async function sambaUsernames(): Promise<Set<string>> {
+  try {
+    const { stdout } = await run('pdbedit', ['-L']);
+    return new Set(stdout.split('\n').filter(Boolean).map((line) => line.split(':')[0]!).filter(Boolean));
+  } catch { return new Set(); }
+}
+function isSafeAdoptableUnixUser(user: UnixUserRecord): boolean {
+  return user.uid >= 1000 && user.uid < config.usersUidRangeStart &&
+    !['/usr/sbin/nologin','/sbin/nologin','/bin/false','/usr/bin/false'].includes(user.shell);
+}
+function isAppCreatedUid(uid: number): boolean { return uid >= config.usersUidRangeStart && uid <= config.usersUidRangeEnd; }
+function isUiManagedUnixUser(user: UnixUserRecord): boolean { return isAppCreatedUid(user.uid) || user.gecos === MANAGED_GECOS; }
+function isSafeAdoptableGid(gid: number, name: string): boolean {
+  const blocked = new Set(['root','sudo','wheel','adm','docker','disk','shadow','systemd-journal','ssh','tty','kmem']);
+  return gid >= 1000 && gid < config.usersUidRangeStart && !blocked.has(name);
+}
+
 /**
  * Shells out to real useradd/usermod/userdel/groupadd/groupdel/chpasswd/smbpasswd.
  * The host's /etc/passwd + /etc/group (via getent, which also covers NSS sources
@@ -139,33 +167,57 @@ export class RealUsersClient implements UsersClient {
   }
 
   async listUsers(): Promise<User[]> {
-    const [{ stdout }, groups] = await Promise.all([run('getent', ['passwd']), this.managedGroups()]);
-    const users = parseGetentPasswd(stdout, config.usersUidRangeStart, config.usersUidRangeEnd);
+    const [{ stdout }, groups, samba] = await Promise.all([run('getent', ['passwd']), this.allGroups(), sambaUsernames()]);
+    const rows = stdout.trim().split('\n').filter(Boolean).map((line) => {
+      const [username, , uidStr, gidStr, gecos, , shell] = line.split(':');
+      return { username: username!, uid: Number(uidStr), gid: Number(gidStr), gecos: gecos ?? '', shell: shell ?? '' };
+    });
+    const users = rows.filter((u) => Number.isInteger(u.uid) && Number.isInteger(u.gid) &&
+      (isAppCreatedUid(u.uid) || u.gecos === MANAGED_GECOS || (samba.has(u.username) && u.uid >= 1000 && u.uid < config.usersUidRangeStart &&
+        !['/usr/sbin/nologin','/sbin/nologin','/bin/false','/usr/bin/false'].includes(u.shell))));
     return users.map((u) => ({
       username: u.username,
       uid: u.uid,
-      groups: groups.filter((g) => g.members.includes(u.username)).map((g) => g.name),
+      gid: u.gid,
+      groups: groups.filter((g) => g.members.includes(u.username) && (isSafeAdoptableGid(g.gid, g.name) || isAppCreatedUid(g.gid))).map((g) => g.name),
     }));
   }
 
   async createUser(input: UserInput): Promise<User> {
     if ((await this.listUsers()).some((u) => u.username === input.username)) {
-      throw new HttpError(409, `User "${input.username}" already exists.`);
+      throw new HttpError(409, 'User "' + input.username + '" is already managed for SMB.');
+    }
+    const hostUser = await unixUserByName(input.username);
+    if (hostUser) {
+      if (!isSafeAdoptableUnixUser(hostUser)) throw new HttpError(409, 'Unix user "' + input.username + '" already exists but is not safe to adopt.');
+      await setSambaPassword(input.username, input.password);
+      if (input.groups.length > 0) await run('usermod', ['-aG', input.groups.join(','), input.username]);
+      return { username: input.username, uid: hostUser.uid, gid: hostUser.gid, groups: input.groups };
+    }
+    const uid = input.uid ?? await this.nextUid();
+    if (input.uid !== undefined) {
+      try { await run('getent', ['passwd', String(uid)]); throw new HttpError(409, `UID ${uid} is already in use.`); } catch (err) { if (err instanceof HttpError) throw err; }
     }
 
-    const uid = await this.nextUid();
-    // -N: don't auto-create a same-name private group. Without this, useradd creates
-    // one with a gid that often lands inside our managed range (confirmed live - it
-    // frequently matches the new uid), making it indistinguishable from a real
-    // app-created group and cluttering the group list with one-off noise per user.
-    await run('useradd', ['-u', String(uid), '-N', '-M', '-s', config.usersShellPath, input.username]);
+    let gid: number | undefined = input.gid;
+    if (gid !== undefined) {
+      const groups = await this.allGroups();
+      let primary = groups.find((g) => g.gid === gid);
+      if (!primary) {
+        const sameName = groups.find((g) => g.name === input.username);
+        if (sameName && sameName.gid !== gid) throw new HttpError(409, `Group "${input.username}" already exists with GID ${sameName.gid}, not requested GID ${gid}.`);
+        await run('groupadd', ['-g', String(gid), input.username]);
+        primary = { name: input.username, gid, members: [] };
+      }
+      await run('useradd', ['-u', String(uid), '-g', String(gid), '-M', '-c', MANAGED_GECOS, '-s', config.usersShellPath, input.username]);
+    } else {
+      await run('useradd', ['-u', String(uid), '-N', '-M', '-c', MANAGED_GECOS, '-s', config.usersShellPath, input.username]);
+      gid = (await unixUserByName(input.username))?.gid;
+    }
     await setUnixPassword(input.username, input.password);
     await setSambaPassword(input.username, input.password);
-    if (input.groups.length > 0) {
-      await run('usermod', ['-aG', input.groups.join(','), input.username]);
-    }
-
-    return { username: input.username, uid, groups: input.groups };
+    if (input.groups.length > 0) await run('usermod', ['-aG', input.groups.join(','), input.username]);
+    return { username: input.username, uid, gid: gid ?? 0, groups: input.groups };
   }
 
   async updateUser(username: string, input: UserUpdateInput): Promise<User> {
@@ -176,7 +228,8 @@ export class RealUsersClient implements UsersClient {
     }
 
     if (input.password !== undefined) {
-      await setUnixPassword(username, input.password);
+      const host = await unixUserByName(username);
+      if (host && isUiManagedUnixUser(host)) await setUnixPassword(username, input.password);
       await setSambaPassword(username, input.password);
     }
 
@@ -185,34 +238,40 @@ export class RealUsersClient implements UsersClient {
       // Only replace membership in managed (webui-created) groups - preserve any
       // other secondary group membership the account happens to have.
       const allGroups = await this.allGroups();
-      const managedNames = new Set((await this.managedGroups()).map((g) => g.name));
-      const nonManaged = allGroups.filter((g) => g.members.includes(username) && !managedNames.has(g.name)).map((g) => g.name);
+      const mutableNames = new Set((await this.listGroups()).map((g) => g.name));
+      const nonManaged = allGroups.filter((g) => g.members.includes(username) && !mutableNames.has(g.name)).map((g) => g.name);
       groups = input.groups;
       const merged = [...nonManaged, ...input.groups];
       await run('usermod', ['-G', merged.join(','), username]);
     }
 
-    return { username, uid: existing.uid, groups };
+    return { username, uid: existing.uid, gid: existing.gid, groups };
   }
 
   async deleteUser(username: string): Promise<UserCommandResult> {
     if (!(await this.listUsers()).some((u) => u.username === username)) {
       throw new HttpError(404, `User "${username}" not found.`);
     }
-    await run('smbpasswd', ['-x', username]).catch(() => {
-      // fine if the account was never in the samba passdb
-    });
-    await run('userdel', [username]);
-    return { ok: true, message: `User "${username}" deleted` };
+    await run('smbpasswd', ['-x', username]).catch(() => {});
+    const host = await unixUserByName(username);
+    if (host && isUiManagedUnixUser(host)) {
+      await run('userdel', [username]);
+      return { ok: true, message: 'User "' + username + '" deleted' };
+    }
+    return { ok: true, message: 'SMB access for adopted Unix user "' + username + '" removed; host account preserved.' };
   }
 
   async listGroups(): Promise<Group[]> {
-    return (await this.managedGroups()).map(({ name, gid }) => ({ name, gid }));
+    return (await this.allGroups())
+      .filter((g) => isAppCreatedUid(g.gid) || isSafeAdoptableGid(g.gid, g.name))
+      .map(({ name, gid }) => ({ name, gid }));
   }
 
   async createGroup(input: GroupInput): Promise<Group> {
-    if ((await this.listGroups()).some((g) => g.name === input.name)) {
-      throw new HttpError(409, `Group "${input.name}" already exists.`);
+    const host = (await this.allGroups()).find((g) => g.name === input.name);
+    if (host) {
+      if (!isSafeAdoptableGid(host.gid, host.name) && !isAppCreatedUid(host.gid)) throw new HttpError(409, 'Group "' + input.name + '" already exists but is privileged/system-owned and cannot be adopted.');
+      return { name: host.name, gid: host.gid };
     }
     const gid = await this.nextGid();
     await run('groupadd', ['-g', String(gid), input.name]);
@@ -223,8 +282,12 @@ export class RealUsersClient implements UsersClient {
     if (!(await this.listGroups()).some((g) => g.name === name)) {
       throw new HttpError(404, `Group "${name}" not found.`);
     }
-    await run('groupdel', [name]);
-    return { ok: true, message: `Group "${name}" deleted` };
+    const host = (await this.allGroups()).find((g) => g.name === name);
+    if (host && isAppCreatedUid(host.gid)) {
+      await run('groupdel', [name]);
+      return { ok: true, message: 'Group "' + name + '" deleted' };
+    }
+    throw new HttpError(409, 'Group "' + name + '" belongs to the host and cannot be deleted from NAS management; remove it at the OS level if that is really intended.');
   }
 
   async exportSnapshot(): Promise<UsersSnapshot> {

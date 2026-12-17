@@ -3,6 +3,10 @@ import type { DiskQueueItem, DiskQueueState } from '../types/diskQueue';
 
 export const diskQueueApi = {
   getStatus: () => request<DiskQueueState>('/api/disk-queue/status'),
+  enqueueBatch: (disks: { slot: number; device: string; diskId: string }[], create: boolean) =>
+    request<DiskQueueItem>('/api/disk-queue/batch', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ disks, create }),
+    }),
   enqueueParity: (device: string) =>
     request<DiskQueueItem>('/api/disk-queue/parity', {
       method: 'POST',
@@ -14,6 +18,10 @@ export const diskQueueApi = {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ device }),
+    }),
+  enqueueReplacementBatch: (replacements: { slot: number; device: string; diskId: string }[]) =>
+    request<DiskQueueItem>('/api/disk-queue/replace-batch', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ replacements }),
     }),
   enqueueCacheMirror: (deviceA: string, deviceB: string) =>
     request<DiskQueueItem>('/api/disk-queue/cache-mirror', {

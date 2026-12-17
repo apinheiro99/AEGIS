@@ -2,6 +2,7 @@
 export interface User {
   username: string;
   uid: number;
+  gid: number;
   groups: string[];
 }
 
@@ -9,6 +10,8 @@ export interface UserInput {
   username: string;
   password: string;
   groups: string[];
+  uid?: number;
+  gid?: number;
 }
 
 export interface UserUpdateInput {

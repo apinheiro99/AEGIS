@@ -7,6 +7,7 @@ import { EmptyDiskProgressCard } from '../components/dashboard/EmptyDiskProgress
 import { ParityCheckCard } from '../components/dashboard/ParityCheckCard';
 import { BootDiskDetailPanel } from '../components/disk-detail/BootDiskDetailPanel';
 import { CacheSection } from '../components/disk-detail/CacheSection';
+import { ArrayBatchManager } from '../components/disk-detail/ArrayBatchManager';
 import { UnassignedDevicesCard } from '../components/disk-detail/UnassignedDevicesCard';
 import { ArrayActionErrorBanner } from '../components/shared/ArrayActionErrorBanner';
 import { useArrayStatus } from '../state/useArrayStatus';
@@ -45,6 +46,7 @@ export function DisksPage() {
           <CacheSection />
 
           <UnassignedDevicesCard />
+          <ArrayBatchManager />
         </div>
       )}
 

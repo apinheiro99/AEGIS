@@ -33,7 +33,6 @@ export function DashboardPage() {
             <DiskQueueCard />
             <CacheCard />
             <CacheMoverProgressCard />
-            <ArrayDisks showManageLink />
           </>
         )}
         <DockerWidgetCard />
@@ -44,6 +43,12 @@ export function DashboardPage() {
         <SystemCard />
         <SharesCard />
       </div>
+
+      {status && (
+        <div className="dashboard__array">
+          <ArrayDisks showManageLink />
+        </div>
+      )}
     </div>
   );
 }

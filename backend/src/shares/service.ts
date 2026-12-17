@@ -39,7 +39,7 @@ export class ShareService {
       if (mp && mp.startsWith('/')) diskMountpoints[d.slot] = mp;
     }
 
-    return { diskMountpoints, minFreeSpaceGb: settings.minFreeSpaceGb, cacheMountPoint: cacheActive ? config.cacheMountPoint : null };
+    return { diskMountpoints, minFreeSpaceGb: settings.minFreeSpaceGb, moveOnEnospc: settings.moveOnEnospc, cacheMountPoint: cacheActive ? config.cacheMountPoint : null };
   }
 
   /**
@@ -369,6 +369,25 @@ export class ShareService {
     await this.resyncExports();
     this.activity.log(renamed ? `Share "${name}" renamed to "${share.name}"` : `Share "${share.name}" updated`, 'blue').catch(() => {});
     return share;
+  }
+
+  async dropDiskSlots(slots: number[]): Promise<void> {
+    const drop = new Set(slots);
+    const all = await this.store.list();
+    for (const share of all) {
+      if (share.allocationMethod === 'cache-only') continue;
+      const remaining = share.disks.filter((slot) => !drop.has(slot));
+      if (remaining.length === 0) throw new HttpError(409, 'Removing these disks would leave share "' + share.name + '" with no data disks.');
+    }
+    for (const share of all) {
+      if (share.allocationMethod === 'cache-only') continue;
+      const remaining = share.disks.filter((slot) => !drop.has(slot));
+      if (remaining.length !== share.disks.length) {
+        await this.store.upsert({ ...share, disks: remaining });
+        this.activity.log('Share "' + share.name + '" removed disk slot(s) ' + slots.join(', '), 'amber').catch(() => {});
+      }
+    }
+    await this.resyncExports();
   }
 
   async remove(name: string): Promise<void> {

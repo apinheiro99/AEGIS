@@ -6,6 +6,7 @@ import { deriveParityViewModel } from '../../selectors/parity';
 import { useArrayStatus } from '../../state/useArrayStatus';
 import { DataDiskCard, ParityDiskCard } from './DiskCard';
 
+
 interface ArrayDisksProps {
   showManageLink?: boolean;
 }
@@ -24,10 +25,10 @@ export function ArrayDisks({ showManageLink }: ArrayDisksProps = {}) {
   // already going), so the disk stays on its normal card (showing its plain "New" status) and the
   // Parity Check card is where Start actually lives.
   const clearingView = deriveParityViewModel(status, parityPending, parityAction);
-  const clearingDiskId =
+  const clearingDiskIds =
     clearingView.isClearing && clearingView.isRunning
-      ? data.find((d) => d.rawStatus === 'DISK_NEW' || d.rawStatus === 'DISK_DSBL_NEW')?.id
-      : undefined;
+      ? data.filter((d) => d.rawStatus === 'DISK_NEW' || d.rawStatus === 'DISK_DSBL_NEW').map((d) => d.id)
+      : [];
 
   return (
     <div>
@@ -40,11 +41,24 @@ export function ArrayDisks({ showManageLink }: ArrayDisksProps = {}) {
         )}
       </div>
 
-      <div className="disk-row">
-        {parity.map((disk) => (
-          <ParityDiskCard key={disk.id} disk={disk} onClick={() => selectDisk(disk.id)} />
-        ))}
-      </div>
+      {parity.length > 0 && (
+        <div className="disk-grid parity-disk-grid">
+          {parity.map((disk) => {
+            const action = status.resync.action.trim().toUpperCase();
+            const rebuildingThisParity = clearingView.isRunning && !clearingView.isClearing &&
+              ((disk.slot === 0 && action === 'RECON P') || (disk.slot === 29 && action === 'RECON Q'));
+            return (
+              <ParityDiskCard
+                key={disk.id}
+                disk={disk}
+                rebuilding={rebuildingThisParity ? clearingView : undefined}
+                io={status.io?.find((sample) => sample.slot === disk.slot)}
+                onClick={() => selectDisk(disk.id)}
+              />
+            );
+          })}
+        </div>
+      )}
 
       <div className="disk-grid">
         {data.map((disk) => (
@@ -52,7 +66,8 @@ export function ArrayDisks({ showManageLink }: ArrayDisksProps = {}) {
             key={disk.id}
             disk={disk}
             onClick={() => selectDisk(disk.id)}
-            clearing={disk.id === clearingDiskId ? clearingView : undefined}
+            clearing={clearingDiskIds.includes(disk.id) ? clearingView : undefined}
+            io={status.io?.find((sample) => sample.slot === disk.slot)}
           />
         ))}
       </div>

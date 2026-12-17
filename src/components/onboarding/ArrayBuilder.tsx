@@ -1,3 +1,4 @@
+import { BatchDiskPicker } from '../disk-detail/BatchDiskPicker';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { nmdApi } from '../../api/nmdApi';
@@ -38,6 +39,7 @@ export function ArrayBuilder({ onBuilt }: ArrayBuilderProps) {
   const { t } = useTranslation('onboarding');
   const { devices, status: devicesStatus, error: devicesError, refresh } = useAvailableDevices();
   const { status } = useArrayStatus();
+  const [batchMode, setBatchMode] = useState(true);
   const [parityDevice, setParityDevice] = useState('');
   const [dataDevice, setDataDevice] = useState('');
   const [building, setBuilding] = useState(false);
@@ -93,6 +95,11 @@ export function ArrayBuilder({ onBuilt }: ArrayBuilderProps) {
     }
   };
 
+  if (batchMode && !existingParity) return <Card>
+    {devicesError && <div className="status-note status-note--error">{devicesError}</div>}
+    <BatchDiskPicker devices={devices} create={true} onDone={() => { refresh(); onBuilt(); }} />
+    <button type="button" className="btn" onClick={() => setBatchMode(false)}>Legacy single-disk setup</button>
+  </Card>;
   return (
     <Card>
       {devicesStatus === 'loading' && <div className="status-note">{t('ArrayBuilder.scanningDevices')}</div>}

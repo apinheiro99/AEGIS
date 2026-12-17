@@ -7,6 +7,7 @@ import { useArrayStatus } from '../../state/useArrayStatus';
 import { COLORS } from '../../styles/colors';
 import type { DiskQueueItemPhase, DiskQueueItemType } from '../../types/diskQueue';
 import type { NmdResyncStatus } from '../../types/nmdApi';
+import { deriveParityViewModel } from '../../selectors/parity';
 import { Card } from '../shared/Card';
 import { ProgressBar } from '../shared/ProgressBar';
 
@@ -18,6 +19,10 @@ const EXTERNAL_RESYNC_ERROR = 'A parity check or resync is already active outsid
 
 function typeLabel(t: TFunction<'dashboard'>, type: DiskQueueItemType): string {
   switch (type) {
+    case 'add-batch':
+      return 'Disk batch';
+    case 'replace-batch':
+      return 'Replace disks';
     case 'add-parity':
       return t('DiskQueueCard.addParityDisk');
     case 'add-data':
@@ -77,7 +82,7 @@ function ResyncProgress({ resync }: { resync: NmdResyncStatus }) {
 export function DiskQueueCard() {
   const { t } = useTranslation('dashboard');
   const state = useDiskQueueStatus();
-  const { status: arrayStatus } = useArrayStatus();
+  const { status: arrayStatus, parityPending, parityAction } = useArrayStatus();
   const [busy, setBusy] = useState(false);
 
   if (!state || state.items.length === 0) return null;
@@ -85,9 +90,13 @@ export function DiskQueueCard() {
   const running = state.items.find((i) => i.status === 'running');
   const queued = state.items.filter((i) => i.status === 'queued');
   const failed = state.items.find((i) => i.status === 'failed');
-  const history = state.items.filter((i) => i.status === 'done');
+  // Completed queue items are audit/history, not current array state. Keep the card concise
+  // and show only the three most recent operations so old parity/batch actions cannot be
+  // mistaken for disks that are still configured now.
+  const history = state.items.filter((i) => i.status === 'done').slice(-3).reverse();
 
   const resync = arrayStatus?.resync;
+  const parityView = arrayStatus ? deriveParityViewModel(arrayStatus, parityPending, parityAction) : null;
 
   const withBusy = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -104,11 +113,23 @@ export function DiskQueueCard() {
     <Card className="parity-card">
       <div className="parity-card__head">
         <div className="eyebrow">{t('DiskQueueCard.diskQueue')}</div>
-        {state.paused && (
-          <button type="button" className="btn btn--danger" disabled={busy} onClick={() => withBusy(() => diskQueueApi.clear())}>
-            {t('DiskQueueCard.clearQueue')}
-          </button>
-        )}
+        <div className="parity-card__actions">
+          {parityView?.isClearing && parityView.isRunning && (
+            <>
+              <button type="button" className="btn" onClick={parityView.pauseHandler}>
+                {parityView.pauseLabel}
+              </button>
+              <button type="button" className="btn btn--danger" onClick={parityView.cancelHandler}>
+                {t('DiskCard.cancel')}
+              </button>
+            </>
+          )}
+          {state.paused && (
+            <button type="button" className="btn btn--danger" disabled={busy} onClick={() => withBusy(() => diskQueueApi.clear())}>
+              {t('DiskQueueCard.clearQueue')}
+            </button>
+          )}
+        </div>
       </div>
 
       {running && (
@@ -164,7 +185,7 @@ export function DiskQueueCard() {
 
       {history.length > 0 && (
         <div style={{ marginTop: 'var(--space-md)' }}>
-          <div className="eyebrow disk-section-label">{t('DiskQueueCard.recentlyCompleted')}</div>
+          <div className="eyebrow disk-section-label">Recent operation history · not current array state</div>
           <div className="unassigned-devices" style={{ marginTop: 6 }}>
             {history.map((item) => (
               <div key={item.id} className="unassigned-device-row" style={{ cursor: 'default', opacity: 0.6 }}>

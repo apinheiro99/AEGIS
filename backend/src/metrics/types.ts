@@ -8,7 +8,9 @@ export type MetricName =
   | 'disk_temp_c'
   | 'disk_read_kb_s'
   | 'disk_write_kb_s'
-  | 'disk_usage_pct';
+  | 'disk_usage_pct'
+  | 'disk_io_util_pct'
+  | 'disk_latency_ms';
 
 export const METRIC_NAMES: MetricName[] = [
   'cpu_percent',
@@ -19,6 +21,8 @@ export const METRIC_NAMES: MetricName[] = [
   'disk_read_kb_s',
   'disk_write_kb_s',
   'disk_usage_pct',
+  'disk_io_util_pct',
+  'disk_latency_ms',
 ];
 
 export interface MetricPoint {

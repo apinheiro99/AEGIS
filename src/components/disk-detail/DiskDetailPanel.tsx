@@ -17,6 +17,13 @@ import type { SelfTestType } from '../../types/smart';
 
 type SmartTab = 'overview' | 'attributes' | 'capabilities';
 
+function formatIoRate(bytesPerSec: number): string {
+  const mb = bytesPerSec / 1024 / 1024;
+  if (mb >= 10) return `${mb.toFixed(0)} MB/s`;
+  if (mb >= 0.1) return `${mb.toFixed(1)} MB/s`;
+  return `${Math.round(bytesPerSec / 1024)} KB/s`;
+}
+
 export function DiskDetailPanel() {
   const { t } = useTranslation('diskDetail');
   const boolLabel = (v: boolean | null): string => (v === null ? '-' : v ? t('DiskDetailPanel.yes') : t('DiskDetailPanel.no'));
@@ -47,6 +54,7 @@ export function DiskDetailPanel() {
     ? deriveDisks(status, temps, diskHealths, diskTypes, diskTransports, spinStates, settings?.diskLabels ?? {})
     : { all: [] };
   const disk = selectedDiskId ? all.find((d) => d.id === selectedDiskId) : undefined;
+  const diskIo = disk ? status?.io?.find((sample) => sample.slot === disk.slot) : undefined;
 
   const smartSlot = disk && disk.device && disk.device !== 'none' ? disk.slot : null;
   const { attributes, status: smartStatus, error: smartError, testPending, startSelfTest } = useDiskSmart(smartSlot);
@@ -60,6 +68,8 @@ export function DiskDetailPanel() {
   const [spinError, setSpinError] = useState<string | null>(null);
   const [showReplaceDialog, setShowReplaceDialog] = useState(false);
   const [showEmptyDialog, setShowEmptyDialog] = useState(false);
+  const [removePending, setRemovePending] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const [showShrinkDialog, setShowShrinkDialog] = useState(false);
   const [nicknameDraft, setNicknameDraft] = useState('');
   const [nicknameSaving, setNicknameSaving] = useState(false);
@@ -137,6 +147,21 @@ export function DiskDetailPanel() {
       } else {
         setFormatError(message);
       }
+    } finally {
+      setFormatPending(false);
+    }
+  };
+
+  const handleForceFormat = async () => {
+    if (!window.confirm(`Reformat Disk ${disk.slot} as XFS? This destroys the existing filesystem and all data on this disk.`)) return;
+    setFormatPending(true);
+    setFormatError(null);
+    setFormatWarning(null);
+    try {
+      await nmdApi.formatDisk(disk.slot, true);
+      setFormatWarning('Disk reformatted as XFS.');
+    } catch (err) {
+      setFormatError((err as Error).message);
     } finally {
       setFormatPending(false);
     }
@@ -254,6 +279,30 @@ export function DiskDetailPanel() {
                   {disk.tempLabel}
                 </span>
               </div>
+              {diskIo?.ready && (
+                <>
+                  <div className="detail-row">
+                    <span className="detail-row__label">{t('DiskDetailPanel.readRate')}</span>
+                    <span className="detail-row__value">{formatIoRate(diskIo.readBytesPerSec)}</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="detail-row__label">{t('DiskDetailPanel.writeRate')}</span>
+                    <span className="detail-row__value">{formatIoRate(diskIo.writeBytesPerSec)}</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="detail-row__label">{t('DiskDetailPanel.iops')}</span>
+                    <span className="detail-row__value">{Math.round(diskIo.readIops + diskIo.writeIops)}</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="detail-row__label">{t('DiskDetailPanel.ioUtilization')}</span>
+                    <span className="detail-row__value">{diskIo.utilPct.toFixed(1)}%</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="detail-row__label">{t('DiskDetailPanel.ioLatency')}</span>
+                    <span className="detail-row__value">{diskIo.latencyMs.toFixed(diskIo.latencyMs >= 10 ? 0 : 1)} ms</span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -511,10 +560,10 @@ export function DiskDetailPanel() {
               type="button"
               className="btn btn--block btn--danger"
               disabled={formatPending}
-              onClick={handleFormat}
-              title={t('DiskDetailPanel.forceFormatTitle')}
+              onClick={handleForceFormat}
+              title="Erase the existing filesystem and create a fresh XFS filesystem on this disk."
             >
-              {formatPending ? t('DiskDetailPanel.formatting') : t('DiskDetailPanel.forceFormat')}
+              {formatPending ? t('DiskDetailPanel.formatting') : 'Reformat Disk (XFS)'}
             </button>
           )}
           {(formatError || formatWarning) && (
@@ -530,6 +579,29 @@ export function DiskDetailPanel() {
               {t('DiskDetailPanel.emptyDisk')}
             </button>
           )}
+          {!needsFormat && (disk.role === 'data' || disk.role === 'parity') && (
+            <button
+              type="button"
+              className="btn btn--block btn--danger"
+              disabled={removePending}
+              onClick={async () => {
+                if (!window.confirm(`Remove ${disk.role === 'data' ? `Disk ${disk.slot}` : disk.slot === 0 ? 'Parity 1' : 'Parity 2'} from the array now? Data on the physical disk is not erased, but the slot is removed from the NonRAID configuration.`)) return;
+                setRemovePending(true);
+                setRemoveError(null);
+                try {
+                  await nmdApi.forceRemoveSlots([disk.slot]);
+                  closeDetail();
+                } catch (err) {
+                  setRemoveError((err as Error).message);
+                  setRemovePending(false);
+                }
+              }}
+              title="Force-remove this slot from the array configuration. Does not evacuate or erase the physical disk."
+            >
+              {removePending ? 'Removing…' : 'Remove Disk'}
+            </button>
+          )}
+          {removeError && <div className="status-note status-note--error">{removeError}</div>}
           {disk.isSSD === false && disk.status === 'active' && (
             <>
               {attributes?.spinState === 'standby' ? (

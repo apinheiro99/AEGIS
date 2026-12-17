@@ -215,11 +215,14 @@ export function deriveProtection(status: NmdStatusResponse | null) {
   }
 
   const { has_parity, has_second_parity } = status.array.size;
-  if (has_second_parity) {
+  if (has_parity && has_second_parity) {
     return { short: 'Dual Parity', color: COLORS.green, text: 'Both parity disks active - array can survive up to two simultaneous disk failures.' };
   }
   if (has_parity) {
-    return { short: 'Single Parity', color: COLORS.green, text: 'Parity disk active - array can survive one disk failure.' };
+    return { short: 'Single Parity (P)', color: COLORS.green, text: 'Primary parity disk active - array can survive one disk failure.' };
+  }
+  if (has_second_parity) {
+    return { short: 'Single Parity (Q)', color: COLORS.green, text: 'Secondary parity disk active - array can survive one disk failure.' };
   }
   return { short: 'No Parity', color: COLORS.amber, text: 'No parity disk assigned - a disk failure means data loss.' };
 }
