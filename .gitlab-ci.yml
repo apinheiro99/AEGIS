@@ -229,11 +229,10 @@ default:
     reports:
       dotenv: release.env
 
-# Off until the project variable AEGIS_PUBLISH_GITHUB is "true". Runs on the host that holds the private checkout.
+# Off until the project variable AEGIS_PUBLISH_GITHUB is "true". The deploy key and the repository
+# address come from protected project variables.
 "Publish GitHub":
   stage: release
-  tags:
-    - docker-prod
   needs:
     - job: Release Tag
       artifacts: true
