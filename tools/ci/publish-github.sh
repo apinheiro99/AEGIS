@@ -2,6 +2,7 @@
 # Publishes the tested commit and its release tag to GitHub. The deploy key and the repository
 # address come from protected CI/CD variables; nothing secret is tracked here.
 set -euo pipefail
+[ -z "${CI_SERVER_TLS_CA_FILE:-}" ] || export GIT_SSL_CAINFO="$CI_SERVER_TLS_CA_FILE"
 : "${AEGIS_GITHUB_SSH_KEY_B64:?}" "${AEGIS_GITHUB_REPOSITORY:?}"
 tag=${RELEASE_TAG:?release tag required}
 repository=$AEGIS_GITHUB_REPOSITORY
