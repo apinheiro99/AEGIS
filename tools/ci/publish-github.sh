@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # Publishes the tested commit and its release tag to GitHub. The deploy key and the repository
-# address come from a private checkout on the runner host; nothing secret is tracked here.
+# address come from protected CI/CD variables; nothing secret is tracked here.
 set -euo pipefail
-private=${AEGIS_PRIVATE_PATH:-$HOME/aegis-prod/aegis-private}
-key=$private/credentials/ssh/github/aegis_github_deploy
-config=$private/config/github.env
+: "${AEGIS_GITHUB_SSH_KEY_B64:?}" "${AEGIS_GITHUB_REPOSITORY:?}"
 tag=${RELEASE_TAG:?release tag required}
-test -f "$key" || { echo "missing GitHub deploy key in the private checkout" >&2; exit 1; }
-repository=$(sed -n 's/^AEGIS_GITHUB_REPOSITORY=//p' "$config")
-test -n "$repository" || { echo "AEGIS_GITHUB_REPOSITORY not set in the private config" >&2; exit 1; }
+repository=$AEGIS_GITHUB_REPOSITORY
+key=$(mktemp)
+trap 'rm -f "$key"' EXIT
+echo "$AEGIS_GITHUB_SSH_KEY_B64" | base64 -d > "$key"
 git fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
 test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$CI_COMMIT_SHA" || { echo "$tag is not the tested commit" >&2; exit 1; }
 chmod 600 "$key"
