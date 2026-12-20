@@ -1,0 +1,368 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding: 0 var(--space-2xl);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.toast-stack {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: 340px;
+  z-index: 40;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid;
+  border-radius: var(--radius-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  animation: toast-slide-in 0.15s ease-out;
+}
+
+@keyframes toast-slide-in {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.toast__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.toast__text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.toast__close {
+  background: none;
+  border: none;
+  color: var(--color-text-dim);
+  cursor: pointer;
+  padding: 0;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.toast__close:hover {
+  color: var(--color-text);
+}
+
+.header__brand-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.header__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  color: inherit;
+}
+
+.header__brand:hover {
+  color: inherit;
+}
+
+.header__logo {
+  height: 75px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.header__title {
+  font-family: 'Roboto', var(--font-ui);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.header__clock {
+  font-family: 'Barlow Condensed', var(--font-ui);
+  font-weight: 300;
+  font-size: 26px;
+  line-height: 1;
+  padding-bottom: 5px;
+  color: var(--color-text-secondary);
+}
+
+.header__info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--color-text-secondary);
+}
+
+.header__info-item--host {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.header__info-divider {
+  color: var(--color-text-dim);
+}
+
+.header__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.notification-bell {
+  position: relative;
+}
+
+.notification-bell__button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.notification-bell__button:hover {
+  color: var(--color-text);
+  border-color: var(--color-border-lit);
+}
+
+.notification-bell__badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-red);
+  color: var(--color-bg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.notification-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 320px;
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  z-index: 30;
+}
+
+.notification-dropdown__view-all {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+  background: none;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  color: var(--color-blue);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+.status-pill__text {
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+
+.toggle-array-btn {
+  padding: 8px 16px;
+  border-radius: var(--radius-btn);
+  border: 1px solid;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.toggle-array-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0 var(--space-2xl);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+
+.nav-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-secondary);
+}
+
+.nav-tab.active {
+  color: var(--color-blue);
+  border-bottom-color: var(--color-blue);
+}
+
+/* Same 860px breakpoint as settings.css/apps.css/dashboard.css. Without this the header's three
+   flex groups (brand, system info, status/actions) wrap into three stacked rows on a phone,
+   shoving real content far down the page before it's even visible - the system-info row is also
+   pure duplication of the Dashboard's own System card, so it's dropped entirely here rather than
+   just shrunk. */
+@media (max-width: 860px) {
+  .header {
+    padding: var(--space-sm) var(--space-md);
+    gap: var(--space-sm);
+    /* With .header__info hidden, only two groups (brand, status) are left, and each wraps onto
+       its own line - justify-content still applies per line when wrapped, so this centers each
+       line's group instead of leaving it pinned to the start (the only other item to "space
+       between" on that line). */
+    justify-content: center;
+  }
+
+  .header__info {
+    display: none;
+  }
+
+  /* Centers the logo on the row itself, not just the brand+clock cluster as a block - "NonRAID"
+     and the clock are different widths, so a plain centered flex row leaves the logo off-center
+     by roughly half that width difference. `.header__brand` (the Link wrapping title+logo)
+     becomes `display: contents` so its own children join this grid directly as the left/center
+     items, without changing the Link's DOM structure or click target. */
+  .header__brand-group {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    width: 100%;
+    gap: var(--space-md);
+  }
+
+  .header__brand {
+    display: contents;
+  }
+
+  .header__title {
+    font-size: 15px;
+    justify-self: end;
+  }
+
+  .header__logo {
+    height: 36px;
+    justify-self: center;
+  }
+
+  .header__clock {
+    font-size: 20px;
+    justify-self: start;
+  }
+
+  .nav-tabs {
+    padding: 0 var(--space-md);
+  }
+
+  /* Slimmer second row (array status/actions) - same controls, less vertical padding, so the
+     header eats less of a phone's limited height. */
+  .header__status .toggle-array-btn {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+
+  .header__status .status-pill {
+    padding: 4px 10px;
+  }
+
+  .header__status .btn {
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+
+  .header__status .notification-bell__button {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* Right-anchored-to-the-button (like on desktop) risks running off a narrow screen's edge -
+     centered on the viewport instead. `fixed` (not `absolute`) so centering is against the
+     screen itself, not the button's own position within it - the button sits left-of-center in
+     its row, so anchoring to it would center the dropdown off to one side instead. `top` is
+     tuned to this breakpoint's two-row header height (see the rules above).  */
+  .notification-dropdown {
+    position: fixed;
+    top: 100px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(320px, calc(100vw - 32px));
+  }
+}

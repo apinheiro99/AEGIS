@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+SHA=${1:?commit SHA required}
+OUT=${2:-artifacts}
+NAME="aegis-${SHA}"
+STAGE=$(mktemp -d); trap "rm -rf \"$STAGE\"" EXIT
+mkdir -p "$OUT" "$STAGE/runtime" "$STAGE/frontend-dist" "$STAGE/backend" "$STAGE/packages/shared" "$STAGE/cli" "$STAGE/share-server" "$STAGE/public-share-dist"
+for d in dist backend/dist backend/node_modules packages/shared/dist cli/dist share-server/dist share-server/node_modules public-share/dist; do test -d "$d" || { echo "missing build output: $d" >&2; exit 1; }; done
+cp -a dist/. "$STAGE/frontend-dist/"
+cp -a backend/dist backend/node_modules "$STAGE/backend/"; cp backend/package.json backend/package-lock.json "$STAGE/backend/"
+cp -a packages/shared/dist "$STAGE/packages/shared/"; cp packages/shared/package.json "$STAGE/packages/shared/"
+cp -a cli/dist "$STAGE/cli/"; cp cli/package.json cli/package-lock.json "$STAGE/cli/"
+cp -a share-server/dist share-server/node_modules "$STAGE/share-server/"; cp share-server/package.json share-server/package-lock.json "$STAGE/share-server/"
+cp -a public-share/dist/. "$STAGE/public-share-dist/"
+NODE_BIN=${AEGIS_NODE_BIN:-$(command -v node)}
+test -x "$NODE_BIN" || { echo "node runtime not found" >&2; exit 1; }
+cp "$NODE_BIN" "$STAGE/runtime/node"
+chmod +x "$STAGE/runtime/node"
+TAR="$OUT/$NAME.tar.gz"; MAN="$OUT/$NAME.manifest.json"; SUM="$OUT/$NAME.tar.gz.sha256"
+tar -C "$STAGE" -czf "$TAR" runtime frontend-dist backend packages cli share-server public-share-dist
+HASH=$(sha256sum "$TAR" | cut -d" " -f1)
+printf "{\n  \"commit_sha\": \"%s\",\n  \"artifact\": \"%s.tar.gz\",\n  \"sha256\": \"%s\"\n}\n" "$SHA" "$NAME" "$HASH" > "$MAN"
+printf "%s  %s.tar.gz\n" "$HASH" "$NAME" > "$SUM"
+(cd "$OUT" && sha256sum -c "$NAME.tar.gz.sha256")

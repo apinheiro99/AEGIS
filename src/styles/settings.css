@@ -1,0 +1,1185 @@
+.settings-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xl);
+}
+
+.settings-sidebar {
+  flex: 0 0 200px;
+  position: sticky;
+  top: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-search {
+  width: 100%;
+  margin-bottom: var(--space-sm);
+}
+
+.settings-search-empty {
+  font-size: 12px;
+  color: var(--color-text-dim);
+  padding: 7px 12px;
+}
+
+/* Was shared with the Apps page's own category sidebar, which has since moved to a single
+   dropdown (apps.css's .apps-filter-select) - this is now the only user, so it lives here rather
+   than as a cross-file "reuse" the other side no longer has any reason to keep around. */
+.category-item {
+  flex-shrink: 0;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-chip) var(--radius-chip) 0;
+  padding: 7px 12px;
+  cursor: pointer;
+  text-transform: capitalize;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.category-item:hover {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.category-item--active {
+  background: var(--color-blue-tint);
+  border-left-color: var(--color-blue);
+  color: var(--color-blue);
+}
+
+.settings-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.settings-hidden {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .settings-layout {
+    flex-direction: column;
+  }
+
+  .settings-sidebar {
+    flex-direction: row;
+    flex-basis: auto;
+    position: static;
+    overflow-x: auto;
+    width: 100%;
+    align-items: center;
+    padding-bottom: var(--space-sm);
+  }
+
+  .category-item {
+    border-left: none;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-border);
+  }
+
+  .category-item--active {
+    border-color: var(--color-blue);
+  }
+}
+
+.settings-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-xl);
+}
+
+.settings-card__title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.settings-card__title--with-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.settings-card__title-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-blue);
+  text-decoration: none;
+}
+
+.settings-card__title-link:hover {
+  text-decoration: underline;
+}
+
+.settings-card .toggle-row,
+.settings-card .toggle-row--bordered {
+  padding: 10px 0;
+}
+
+.settings-info-grid {
+  padding-bottom: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-md) var(--space-xl);
+}
+
+.settings-info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  font-size: 12px;
+}
+
+.settings-info-row__label {
+  color: var(--color-text-secondary);
+}
+
+.settings-info-row__value {
+  color: var(--color-text);
+  text-align: right;
+}
+
+.settings-info-row__value--mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.settings-info-row__link {
+  font: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 8px;
+  color: var(--color-blue);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.changelog-body {
+  font-size: 12px;
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.changelog-heading {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-top: 4px;
+}
+
+.changelog-heading:first-child {
+  margin-top: 0;
+}
+
+.changelog-paragraph {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.changelog-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.5;
+}
+
+.settings-field {
+  padding: 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* A .btn placed directly in this flex column (not wrapped in .settings-field__row) would
+   otherwise inherit align-items: stretch and fill the full row width. */
+.settings-field > .btn {
+  align-self: flex-start;
+}
+
+.settings-field__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.settings-textarea {
+  width: 100%;
+  resize: vertical;
+  font-family: var(--font-mono);
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+.import-result {
+  margin-top: var(--space-md);
+}
+
+.import-warning {
+  border-radius: var(--radius-btn);
+  border: 1px solid;
+  padding: 12px 14px;
+  margin-bottom: var(--space-sm);
+  font-size: 12px;
+}
+
+.import-warning--danger {
+  border-color: var(--color-red);
+  background: color-mix(in oklch, var(--color-red) 12%, transparent);
+}
+
+.import-warning--amber {
+  border-color: var(--color-amber);
+  background: color-mix(in oklch, var(--color-amber) 12%, transparent);
+}
+
+.import-warning__title {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.import-warning__desc {
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+.import-warning__row {
+  font-family: var(--font-mono);
+  padding: 2px 0;
+}
+
+.import-raw-output {
+  margin-top: var(--space-sm);
+  padding: 10px 12px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-btn);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.dialog.import-array-wizard {
+  width: 640px;
+}
+
+.dialog.connect-remote-modal {
+  width: 560px;
+}
+
+/* A CLI command, styled like a small terminal - --color-bg (the page's own recessed background
+   tone, darker than --color-surface in both themes) gives it a sunken well look with no new
+   color of its own to keep in sync between light/dark. */
+.cli-block {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-chip);
+  padding: 10px 14px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.cli-block--sm {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+
+.cli-block__prompt {
+  color: var(--color-text-dim);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.cli-block__command {
+  color: var(--color-green);
+}
+
+/* One-click shortcut for the default superblock path, shown above the upload/locate tabs when
+   it's present on disk — see ImportArrayWizard's default-path check. */
+.import-source-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--color-blue);
+  background: var(--color-blue-tint-soft);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.import-source-pick:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.import-source-pick__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.import-source-pick__title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.import-source-pick__desc {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.import-source-pick__action {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-blue);
+}
+
+.import-source-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.import-source-tab {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 4px 8px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+}
+
+.import-source-tab--active {
+  color: var(--color-text);
+  border-bottom-color: var(--color-blue);
+}
+
+.import-browser {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.import-browser__path {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text-dim);
+  overflow-wrap: anywhere;
+}
+
+.import-browser__list {
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-btn);
+}
+
+.import-browser__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.import-browser__row:last-child {
+  border-bottom: none;
+}
+
+.import-browser__row:hover:not(:disabled) {
+  background: var(--color-surface-elevated);
+}
+
+.import-browser__row:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.import-status-pill {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: var(--radius-btn);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.import-status-pill--ok {
+  color: var(--color-green);
+  background: var(--color-green-tint);
+}
+
+.import-status-pill--size-mismatch {
+  color: var(--color-red);
+  background: var(--color-red-tint);
+}
+
+.import-status-pill--missing {
+  color: var(--color-amber);
+  background: color-mix(in oklch, var(--color-amber) 15%, transparent);
+}
+
+/* Boxes a run of consecutive same-`group` events in NotificationEventToggles (e.g. CPU/Disk
+   temperature) so they read as one related unit instead of flat, unrelated-looking rows. */
+.toggle-group-box {
+  margin: 4px 0;
+  padding: 6px 12px 2px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-btn);
+}
+
+.toggle-group-box__title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.toggle-group-box .toggle-row {
+  padding: 6px 0;
+}
+
+.round-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border-lit);
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.round-checkbox:checked {
+  background: var(--color-blue);
+  border-color: var(--color-blue);
+}
+
+.round-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--color-bg);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.round-checkbox:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Column headers ("Apprise"/"Webui") above the two RoundCheckbox columns in
+   NotificationEventToggles - fixed widths matching the checkbox columns themselves. */
+.notification-channel-header {
+  display: flex;
+  justify-content: flex-end;
+  gap: 20px;
+  padding: 0 0 4px;
+}
+
+.notification-channel-header__col {
+  width: 50px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.notification-event-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.notification-event-row__channels {
+  display: flex;
+  gap: 20px;
+  flex-shrink: 0;
+}
+
+.notification-event-row__channel {
+  width: 50px;
+  display: flex;
+  justify-content: center;
+}
+
+/* One-time backup-codes reveal panel — see TwoFactorSection.tsx. */
+.backup-codes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-btn);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* One-time API token reveal panel — see ApiTokensSection.tsx. Same visual language as
+   .backup-codes-grid above, but a single long value (not a grid of short codes) so it's one
+   full-width, wrapping block instead. */
+.api-token-reveal {
+  padding: var(--space-md);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-btn);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+/* Themed <input type="file"> (TLS cert/key import) — the native control can't
+   be restyled wholesale, but ::file-selector-button has solid modern support
+   and lets the button half match .btn while the "no file chosen" text half
+   matches .history-input, so the whole thing reads as one themed control
+   instead of raw browser chrome. */
+.file-input {
+  display: block;
+  width: 280px;
+  max-width: 60vw;
+  margin-top: 4px;
+  padding: 5px 10px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-dim);
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+
+.file-input::file-selector-button {
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--color-border-lit);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  margin-right: 8px;
+}
+
+.file-input:disabled {
+  opacity: 0.5;
+}
+
+.file-input:disabled::file-selector-button {
+  cursor: default;
+}
+
+/* System Logs section — reuses .docker-logs-toolbar/.docker-logs-live-toggle and .smart-tabs
+   (source picker) rather than duplicating them; .logs-output/.logs-line are new since this viewer
+   renders one div per line (for severity coloring) instead of a single <pre> blob. */
+.logs-output {
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-btn);
+  padding: var(--space-md);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+  margin-top: var(--space-sm);
+}
+
+.logs-line--error {
+  color: var(--color-red);
+}
+
+.logs-line--warn {
+  color: var(--color-amber);
+}
+
+/* break-all (the desktop default above) chops long journalctl lines - full ISO timestamps,
+   mergerfs's own verbose one-key-per-line config dump - at arbitrary points on a narrow screen,
+   producing unreadable fragments like "ssthrough" or "rity=-10". break-word prefers natural
+   boundaries (=, :, /, whitespace) and only breaks mid-token as a last resort. Smaller font +
+   tighter padding also fit more real content per line before wrapping is needed at all. Placed
+   after the base .logs-output rule (not up with settings.css's other 860px rules) since same-
+   specificity CSS resolves by source order, not by which one sits inside a media query.  */
+@media (max-width: 860px) {
+  .logs-output {
+    font-size: 10px;
+    padding: var(--space-sm);
+    word-break: break-word;
+  }
+}
+
+/* Local Backups / Remote Backup (Settings -> Backups) - ported from the approved mockup artifact
+   (see the handoff doc this session started from), reusing this file's own tokens/component
+   classes throughout rather than inventing a second set. */
+
+.settings-card__title-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge-new {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-blue);
+  background: var(--color-blue-tint);
+  border: 1px solid var(--color-blue);
+  border-radius: var(--radius-chip);
+  padding: 2px 6px;
+}
+
+.settings-field__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.settings-field__hint {
+  font-size: 11px;
+  color: var(--color-text-dim);
+}
+
+label.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+label.field > span:first-child {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+}
+
+.field-grid--full {
+  grid-column: 1 / -1;
+}
+
+.schedule-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+.schedule-row__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  grid-column: 1 / -1;
+  margin-bottom: -4px;
+}
+
+.keep-forever-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.keep-forever-row label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.retention-input--disabled {
+  opacity: 0.4;
+}
+
+/* --- Remote Backup: remotes list --- */
+.remote-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.remote-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-btn);
+  background: var(--color-bg);
+  flex-wrap: wrap;
+}
+
+.remote-row__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-chip);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.remote-row__body {
+  flex: 1;
+  min-width: 120px;
+}
+
+.remote-row__name {
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.remote-row__meta {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.remote-row__status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.remote-row__actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.status-dot--pulse {
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.add-remote-panel {
+  border: 1px dashed var(--color-border-lit);
+  border-radius: var(--radius-btn);
+  padding: var(--space-lg);
+  margin-top: var(--space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.add-remote-panel__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* Type-to-search provider picker (AddRemoteForm) - same floating-menu shape as
+   .path-autocomplete, but with the app's own UI font instead of monospace, since these are
+   human-readable provider names (e.g. "Backblaze B2"), not filesystem paths. */
+.provider-picker {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.provider-picker__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-btn);
+}
+
+.provider-picker__item {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--color-text);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.provider-picker__item:hover,
+.provider-picker__item--active {
+  background: var(--color-bg);
+}
+
+.apprise-targets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.apprise-secure-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text);
+  cursor: pointer;
+  height: 100%;
+}
+
+.apprise-pattern {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text-dim);
+}
+
+.apprise-preview {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.apprise-preview code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.provider-swatch--b2 {
+  background: color-mix(in oklch, var(--color-red) 20%, transparent);
+  color: var(--color-red);
+}
+.provider-swatch--gdrive {
+  background: color-mix(in oklch, var(--color-blue) 20%, transparent);
+  color: var(--color-blue);
+}
+.provider-swatch--sftp {
+  background: color-mix(in oklch, var(--color-amber) 20%, transparent);
+  color: var(--color-amber);
+}
+
+/* --- Remote Backup: sync jobs --- */
+.add-sync-btn {
+  align-self: flex-start;
+  cursor: pointer;
+  font-family: inherit;
+  border: 1px dashed var(--color-border-lit);
+  background: transparent;
+  color: var(--color-blue);
+  border-radius: var(--radius-btn);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 14px;
+}
+
+.add-sync-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sync-job-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* A saved job reads as *placed*, not just outlined - a tinted fill plus a colored left rail, same
+   idea as .import-warning's tinted backgrounds elsewhere in this app. Color/tint changes per state
+   (enabled/syncing/disabled) rather than being one flat "saved" treatment, so the card itself
+   communicates status before you even read the text. */
+.sync-job {
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-border-lit);
+  border-radius: var(--radius-btn);
+  padding: var(--space-md) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.sync-job--enabled {
+  border-left-color: var(--color-blue);
+  background: color-mix(in oklch, var(--color-blue) 6%, var(--color-surface));
+}
+
+.sync-job--syncing {
+  border-left-color: var(--color-blue);
+}
+
+.sync-job--disabled {
+  border-left-color: var(--color-border-lit);
+  background: var(--color-bg);
+  opacity: 0.6;
+}
+
+/* A job whose remote no longer exists (deleted out from under it) - not the same as --disabled
+   (a deliberate off switch), so it gets its own red rail rather than reading as just "off". */
+.sync-job--error {
+  border-left-color: var(--color-red);
+  background: var(--color-red-tint);
+}
+
+/* Solid border + soft glow ring, deliberately not dashed - dashed read as "not saved yet" during
+   design review. */
+.sync-job--editing {
+  border: 1px solid var(--color-blue);
+  border-left: 3px solid var(--color-blue);
+  background: var(--color-surface-elevated);
+  box-shadow: 0 0 0 3px var(--color-blue-tint-soft);
+  opacity: 1;
+}
+
+.sync-job__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.sync-job__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sync-job__name {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.sync-job__schedule {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+}
+
+.sync-job__stats {
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sync-job__stats strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.sync-job__actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sync-job__actions .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.job-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-radius: var(--radius-chip);
+  padding: 2px 7px;
+  border: 1px solid;
+}
+
+.job-badge--active {
+  color: var(--color-green);
+  border-color: var(--color-green);
+  background: var(--color-green-tint);
+}
+.job-badge--syncing {
+  color: var(--color-blue);
+  border-color: var(--color-blue);
+  background: var(--color-blue-tint);
+}
+.job-badge--disabled {
+  color: var(--color-text-dim);
+  border-color: var(--color-border-lit);
+  background: transparent;
+}
+.job-badge--editing {
+  color: var(--color-blue);
+  border-color: var(--color-blue);
+  background: var(--color-blue-tint);
+}
+.job-badge--error {
+  color: var(--color-red);
+  border-color: var(--color-red);
+  background: var(--color-red-tint);
+}
+/* Informational, not a run-state - shown alongside (never instead of) the active/disabled/syncing
+ * badge above, so it deliberately doesn't reuse green/blue/red's own "this is the job's state"
+ * meaning. */
+.job-badge--encrypted {
+  color: var(--color-chart-purple);
+  border-color: var(--color-chart-purple);
+  background: transparent;
+}
+
+.progress-track {
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+  overflow: hidden;
+  height: 8px;
+}
+
+.progress-track__fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-blue);
+  transition: width 0.3s ease;
+}
+
+.sync-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-btn);
+}
+
+.sync-progress__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.sync-progress__file {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+@media (max-width: 860px) {
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .remote-row {
+    align-items: flex-start;
+  }
+
+  .remote-row__status {
+    order: 3;
+    width: 100%;
+  }
+
+  .remote-row__actions {
+    order: 4;
+    width: 100%;
+  }
+
+  .sync-job__actions .btn {
+    flex: 1 1 auto;
+  }
+}
