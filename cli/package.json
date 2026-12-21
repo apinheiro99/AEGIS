@@ -1,5 +1,5 @@
 {
-  "name": "nwctl",
+  "name": "aegis-cli",
   "private": true,
   "version": "0.1.1",
   "type": "module",

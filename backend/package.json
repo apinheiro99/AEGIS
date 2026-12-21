@@ -1,5 +1,5 @@
 {
-  "name": "nonraid-webui-backend",
+  "name": "aegis-backend",
   "private": true,
   "version": "0.0.1",
   "type": "module",
