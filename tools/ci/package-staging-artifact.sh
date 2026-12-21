@@ -5,13 +5,13 @@ OUT=${2:-artifacts}
 NAME="aegis-${SHA}"
 STAGE=$(mktemp -d); trap "rm -rf \"$STAGE\"" EXIT
 mkdir -p "$OUT" "$STAGE/runtime" "$STAGE/frontend-dist" "$STAGE/backend" "$STAGE/packages/shared" "$STAGE/cli" "$STAGE/share-server" "$STAGE/public-share-dist"
-for d in dist backend/dist backend/node_modules packages/shared/dist cli/dist share-server/dist share-server/node_modules public-share/dist; do test -d "$d" || { echo "missing build output: $d" >&2; exit 1; }; done
+for d in dist packages/backend/dist packages/backend/node_modules packages/shared/dist packages/cli/dist packages/share-server/dist packages/share-server/node_modules packages/public-share/dist; do test -d "$d" || { echo "missing build output: $d" >&2; exit 1; }; done
 cp -a dist/. "$STAGE/frontend-dist/"
-cp -a backend/dist backend/node_modules "$STAGE/backend/"; cp backend/package.json backend/package-lock.json "$STAGE/backend/"
+cp -a packages/backend/dist packages/backend/node_modules "$STAGE/backend/"; cp packages/backend/package.json packages/backend/package-lock.json "$STAGE/backend/"
 cp -a packages/shared/dist "$STAGE/packages/shared/"; cp packages/shared/package.json "$STAGE/packages/shared/"
-cp -a cli/dist "$STAGE/cli/"; cp cli/package.json cli/package-lock.json "$STAGE/cli/"
-cp -a share-server/dist share-server/node_modules "$STAGE/share-server/"; cp share-server/package.json share-server/package-lock.json "$STAGE/share-server/"
-cp -a public-share/dist/. "$STAGE/public-share-dist/"
+cp -a packages/cli/dist "$STAGE/cli/"; cp packages/cli/package.json packages/cli/package-lock.json "$STAGE/cli/"
+cp -a packages/share-server/dist packages/share-server/node_modules "$STAGE/share-server/"; cp packages/share-server/package.json packages/share-server/package-lock.json "$STAGE/share-server/"
+cp -a packages/public-share/dist/. "$STAGE/public-share-dist/"
 NODE_BIN=${AEGIS_NODE_BIN:-$(command -v node)}
 test -x "$NODE_BIN" || { echo "node runtime not found" >&2; exit 1; }
 cp "$NODE_BIN" "$STAGE/runtime/node"

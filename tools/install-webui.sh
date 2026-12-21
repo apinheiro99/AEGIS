@@ -23,8 +23,8 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BACKEND_DIR="$REPO_ROOT/backend"
-CLI_DIR="$REPO_ROOT/cli"
+BACKEND_DIR="$REPO_ROOT/packages/backend"
+CLI_DIR="$REPO_ROOT/packages/cli"
 INSTALL_ROOT=/opt/nonraid-webui
 NODE_BIN=/usr/bin/node
 MERGERFS_MIN="2.42.0"
@@ -49,8 +49,8 @@ ARRAY_DATA_UID=99
 SHARE_SERVER_USER=nonraid-share
 SHARE_SERVER_GROUP=nonraid-share
 SHARED_PKG_DIR="$REPO_ROOT/packages/shared"
-SHARE_SERVER_DIR="$REPO_ROOT/share-server"
-PUBLIC_SHARE_DIR="$REPO_ROOT/public-share"
+SHARE_SERVER_DIR="$REPO_ROOT/packages/share-server"
+PUBLIC_SHARE_DIR="$REPO_ROOT/packages/public-share"
 # Root-owned, 0700 - share-server never touches this directory at all under the RPC redesign (it
 # has zero filesystem access to share_link.db, the admin backend's sole responsibility - see
 # backend/src/shareLinks/store.ts). Reserved for the admin backend's own state under this feature,
