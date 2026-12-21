@@ -836,7 +836,19 @@ install_share_server_systemd_unit() {
   log "Installing nonraid-share-server systemd unit"
   install -m 644 "$REPO_ROOT/tools/systemd/aegis-share-server.service" /etc/systemd/system/aegis-share-server.service
   systemctl daemon-reload
-  systemctl disable --now aegis-share-server >/dev/null 2>&1 || true
+  # Preserve the existing Share Links availability during a legacy migration.
+  # Never start the public listener if it was previously disabled.
+  if systemctl is-active --quiet nonraid-share-server.service; then
+    systemctl stop nonraid-share-server.service
+    systemctl enable aegis-share-server.service
+    if ! systemctl restart aegis-share-server.service; then
+      systemctl restart nonraid-share-server.service || true
+      fail "AEGIS share server failed; legacy listener restored when possible"
+    fi
+    systemctl disable nonraid-share-server.service
+  elif ! systemctl is-enabled --quiet aegis-share-server.service; then
+    systemctl disable --now aegis-share-server.service >/dev/null 2>&1 || true
+  fi
 }
 
 # The Cloudflare Tunnel client itself - same installed-but-off default as everything else here.
