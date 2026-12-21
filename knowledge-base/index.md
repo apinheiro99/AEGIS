@@ -51,3 +51,13 @@ O MCP deve abrir este índice e selecionar o documento conforme a pergunta. **A 
 - [[04_Seguranca/00_Index|Segurança]]
 - [[05_Qualidade/00_Index|Qualidade]]
 - [[00_Framework_Doc/03_Modelo_Padrao|Modelo de documentação]]
+
+## Integrações e publicação
+- [[06_MCP/Modelo_de_Consulta_e_Operacao|MCP e IA: contrato proposto]]
+- [[04_Seguranca/Repositorio_Privado_e_Segredos|Repositório privado e segredos]]
+- [[03_Entrega/Seguranca_da_Publicacao|Controles de publicação]]
+
+## Auditoria contínua
+- [[07_Auditoria/00_Index|07 — Auditoria contínua]]
+- [[07_Auditoria/Auditoria_2026-12-21|Auditoria 2026-12-21]]
+- [[07_Auditoria/Decisoes_Pendentes|Decisões pendentes]]

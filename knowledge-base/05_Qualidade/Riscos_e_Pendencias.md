@@ -36,3 +36,9 @@ docs/architecture.md §11.1 e §14 ainda afirmam CI/CD não concluído, contrari
 
 ## Próximas validações
 Auditar comportamento do HEAD e runtime antes de converter riscos históricos em bugs atuais. Abrir issues no NOMOS para trabalho vivo. [[../00_Visao_Geral/Estado_Implementacao]].
+
+## Riscos identificados na segunda revisão
+- O scanner de superfície pública cobre somente arquivos rastreados; a publicação de pacotes, logs e valores de runtime requer controles independentes.
+- A publicação GitHub usa `--force-with-lease`, não uma garantia de fast-forward.
+- A Knowledge Base deve identificar a integração MCP como proposta, não como capacidade entregue.
+- Credenciais e configuração privada devem permanecer fora da base pública. [[../04_Seguranca/Repositorio_Privado_e_Segredos]].

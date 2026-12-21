@@ -39,3 +39,6 @@ A existência de código ou rota **não prova funcionamento em hardware real**. 
 
 ## Fontes
 docs/architecture.md, backend/src/, src/, cli/, packages/shared/, .gitlab-ci.yml.
+
+## Integração futura
+O MCP AEGIS é planejado; não existe evidência de implementação funcional na árvore auditada. Ver [[../06_MCP/Modelo_de_Consulta_e_Operacao]]. O repositório privado contém configuração operacional e segredos; sua estrutura está descrita de forma sanitizada em [[../04_Seguranca/Repositorio_Privado_e_Segredos]].
