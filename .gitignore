@@ -33,3 +33,5 @@ ci-summary/
 ci-results/
 ci-history/
 ci-plan/
+
+/packages/backend/src/buildInfo.generated.ts
