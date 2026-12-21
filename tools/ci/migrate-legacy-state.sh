@@ -7,6 +7,9 @@ if [ -n "$ROOT" ]; then
 else
   [ "$(id -u)" -eq 0 ] || { echo "root required" >&2; exit 1; }
 fi
+if [ -f "$ROOT/var/lib/aegis/.aegis-migrated" ]; then
+  exit 0
+fi
 for pair in   /var/lib/nonraid-webui:/var/lib/aegis   /etc/default/nonraid-share-server:/etc/default/aegis-share-server   /etc/default/nonraid-cloudflared:/etc/default/aegis-cloudflared; do
   old="$ROOT${pair%%:*}"
   new="$ROOT${pair#*:}"
@@ -25,3 +28,9 @@ for pair in   /var/lib/nonraid-webui:/var/lib/aegis   /etc/default/nonraid-share
     cp -a -- "$old" "$new"
   fi
 done
+
+# The marker is written last, only after all copy/compare steps succeeded.
+# Fresh installations with no legacy state need no marker.
+if [ -d "$ROOT/var/lib/nonraid-webui" ]; then
+  touch "$ROOT/var/lib/aegis/.aegis-migrated"
+fi
