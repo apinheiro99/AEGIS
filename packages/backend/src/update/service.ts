@@ -10,7 +10,7 @@ const execFileAsync = promisify(execFile);
 // (v0.1.0, v0.2.0, ...) marks a real release - nothing else counts. nonraid: bare upstream
 // qvr/nonraid has no tags at all, so it's tracked by main's tip commit SHA instead.
 const NONRAID_REPO_URL = 'https://github.com/qvr/nonraid.git';
-const NONRAID_WEBUI_REPO_URL = 'https://github.com/domgregori/nonraid-webui.git';
+const NONRAID_WEBUI_REPO_URL = 'https://github.com/apinheiro99/AEGIS.git';
 
 const SEMVER_TAG_RE = /^v\d+\.\d+\.\d+$/;
 
