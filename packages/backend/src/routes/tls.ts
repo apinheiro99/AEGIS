@@ -224,7 +224,7 @@ export function tlsRouter(tlsStore: TlsStore, activity: ActivityStore, authServi
     try {
       const record = await tlsStore.setEnabled(true);
       const newOrigin = originFor('https', record.commonName);
-      activity.log('Enabling HTTPS - nonraid-webui is restarting', 'amber').catch(() => {});
+      activity.log('Enabling HTTPS - AEGIS is restarting', 'amber').catch(() => {});
       res.json({ ok: true, message: 'Restarting with HTTPS enabled - you will be redirected shortly.', newOrigin });
       scheduleSelfRestart(res);
     } catch (err) {
@@ -247,7 +247,7 @@ export function tlsRouter(tlsStore: TlsStore, activity: ActivityStore, authServi
       // relevant if the admin reached the site via something other than the cert's CN (a LAN IP,
       // a different DNS alias, ...).
       const newOrigin = originFor('http', req.hostname);
-      activity.log('Disabling HTTPS - nonraid-webui is restarting', 'amber').catch(() => {});
+      activity.log('Disabling HTTPS - AEGIS is restarting', 'amber').catch(() => {});
       res.json({ ok: true, message: 'Restarting with HTTPS disabled - you will be redirected shortly.', newOrigin });
       scheduleSelfRestart(res);
     } catch (err) {

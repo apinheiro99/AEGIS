@@ -55,7 +55,7 @@ export function servicesRouter(activity: ActivityStore): Router {
     // Restart=on-failure (RestartSec=5), so a clean self-restart instead just exits non-zero and
     // lets systemd bring it back up.
     if (req.params.id === 'webui') {
-      activity.log('Restarting nonraid-webui backend', 'amber').catch(() => {});
+      activity.log('Restarting AEGIS backend', 'amber').catch(() => {});
       res.json({ ok: true, message: 'Restarting - this page will reconnect automatically in a few seconds.' });
       res.on('finish', () => {
         setTimeout(() => process.exit(1), 200);

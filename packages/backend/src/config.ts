@@ -277,7 +277,7 @@ export const config = {
   // Now" (POST /update/apply) spawns to actually pull/build/stage an update. Defaults to
   // nonraid-os's first-boot script's own CHECKOUT_DIR, the real location on an actual deployed
   // image - override for any other checkout location (e.g. a dev/test box).
-  updateInstallScriptPath: str('UPDATE_INSTALL_SCRIPT_PATH', '/opt/nonraid-webui-src/tools/install-webui.sh'),
+  updateInstallScriptPath: str('UPDATE_INSTALL_SCRIPT_PATH', '/opt/aegis-src/tools/install-webui.sh'),
   // How often DockerUpdateScheduler re-pulls every container's image to check for a newer one
   // (see docker/updateCheck.ts) - a real registry hit per container, so daily by default like the
   // update scheduler above, not the minute-granularity schedulers.
@@ -298,7 +298,7 @@ export const config = {
   // RuntimeDirectory=nonraid-webui creates this directory (root:nonraid-share, 0750) on every
   // start/restart. Overridable so local dev (unprivileged, no real /run/nonraid-webui) can point
   // this at a writable path instead - production always uses the real default.
-  shareRpcSocketPath: str('SHARE_RPC_SOCKET_PATH', '/run/nonraid-webui/share-rpc.sock'),
+  shareRpcSocketPath: str('SHARE_RPC_SOCKET_PATH', '/run/aegis/share-rpc.sock'),
   // The dedicated OS group share-server's systemd unit runs as (see tools/install-webui.sh's
   // ensure_share_server_account()) - the RPC socket is chown'd root:<this> after listen() so only
   // that account (via group membership) can connect at all, alongside root itself. Best-effort:
@@ -315,5 +315,5 @@ export const config = {
   cloudflaredTokenEnvFilePath: str('CLOUDFLARED_TOKEN_ENV_FILE_PATH', '/etc/default/nonraid-cloudflared'),
   cloudflaredBin: str('CLOUDFLARED_BIN', 'cloudflared'),
   cloudflaredServiceName: str('CLOUDFLARED_SERVICE_NAME', 'cloudflared-tunnel'),
-  shareServerServiceName: str('SHARE_SERVER_SERVICE_NAME', 'nonraid-share-server'),
+  shareServerServiceName: str('SHARE_SERVER_SERVICE_NAME', 'aegis-share-server'),
 };

@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
-const STORAGE_KEY = 'nonraid-theme-preference';
+const STORAGE_KEY = 'aegis-theme-preference';
+const LEGACY_STORAGE_KEY = 'nonraid-theme-preference';
 
 function readStored(): ThemePreference {
   try {
-    const v = localStorage.getItem(STORAGE_KEY);
+    const v = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (v === 'light' || v === 'dark') return v;
   } catch {
     // localStorage unavailable (private browsing, etc.) - fall back to system
@@ -42,6 +43,7 @@ export function useTheme() {
     try {
       if (next === 'system') localStorage.removeItem(STORAGE_KEY);
       else localStorage.setItem(STORAGE_KEY, next);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // best-effort - the in-memory state still applies for this page load
     }

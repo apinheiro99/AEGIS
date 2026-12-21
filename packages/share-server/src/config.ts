@@ -13,7 +13,7 @@ function num(envName: string, fallback: number): number {
 
 // Ephemeral fallback for local dev only - a real deployment always has SHARE_UNLOCK_SECRET set
 // (tools/install-webui.sh's provision_share_server_state() generates it once into
-// /etc/default/nonraid-share-server, the EnvironmentFile this unit's own systemd ExecStart reads).
+// /etc/default/aegis-share-server, the EnvironmentFile this unit's own systemd ExecStart reads).
 // Without a *stable* secret, every restart would invalidate every visitor's unlock cookie - fine
 // for dev iteration, not acceptable in production, hence the loud warning at startup (see index.ts).
 const generatedDevSecret = randomBytes(32).toString('hex');
@@ -26,7 +26,7 @@ export const config = {
   host: str('SHARE_SERVER_HOST', '127.0.0.1'),
   // Matches backend/src/config.ts's shareRpcSocketPath default - both processes must agree on
   // this path. Overridable for local dev the same way the admin backend's own default is.
-  shareRpcSocketPath: str('SHARE_RPC_SOCKET_PATH', '/run/nonraid-webui/share-rpc.sock'),
+  shareRpcSocketPath: str('SHARE_RPC_SOCKET_PATH', '/run/aegis/share-rpc.sock'),
   // Independent from the admin backend's own session secret by design (see the plan's "share-
   // server's unlock cookie uses its own independent SHARE_UNLOCK_SECRET" note) - a compromise of
   // one secret should never let an attacker forge the other kind of credential.

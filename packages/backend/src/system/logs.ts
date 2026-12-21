@@ -17,7 +17,7 @@ export interface LogSourceDef {
 // output is directly relevant to diagnosing this appliance's disks; broader "every unit on the
 // box" sources (cron, systemd internals, etc.) are deliberately left out as noise.
 export const LOG_SOURCE_DEFS: LogSourceDef[] = [
-  { id: 'webui', label: 'nonraid-webui', args: ['-u', 'nonraid-webui'] },
+  { id: 'webui', label: 'AEGIS', args: ['-u', 'aegis.service'] },
   { id: 'kernel', label: 'Kernel / Driver', args: ['-k'] },
   { id: 'nfs', label: 'NFS', args: ['-u', 'nfs-server'] },
   { id: 'smb', label: 'SMB', args: ['-u', 'smbd', '-u', 'nmbd', '-u', 'winbind'] },

@@ -508,14 +508,14 @@ export function systemRouter(
           })
       : null;
 
-    activity.log('Restarting nonraid-webui backend', 'amber').catch(() => {});
+    activity.log('Restarting AEGIS backend', 'amber').catch(() => {});
     res.json({
       smb,
       nfs,
       driverReload,
       rcloneRcd,
       docker: dockerResult,
-      message: 'Restarting nonraid-webui - this page will reconnect automatically in a few seconds.',
+      message: 'Restarting AEGIS - this page will reconnect automatically in a few seconds.',
     });
     // Same self-exit pattern as /services/webui/restart: this unit's own Restart=on-failure
     // brings it back, and routing through `systemctl restart` here would just get killed by
@@ -602,7 +602,7 @@ export function systemRouter(
     }
     try {
       await setTimezone(tz);
-      activity.log(`Timezone changed to "${tz}" - nonraid-webui is restarting`, 'amber').catch(() => {});
+      activity.log(`Timezone changed to "${tz}" - AEGIS is restarting`, 'amber').catch(() => {});
       res.json({ ok: true, message: `Timezone set to "${tz}". Restarting to pick it up - you'll be reconnected shortly.` });
       // Node/ICU caches the local timezone at process startup (Intl.DateTimeFormat().resolvedOptions().timeZone
       // in system/service.ts never re-reads it), so the OS-level change above is real but everything this

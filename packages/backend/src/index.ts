@@ -352,7 +352,7 @@ async function main() {
   }
 
   server.listen(listenPort, () => {
-    console.log(`nonraid-webui backend listening on ${server instanceof https.Server ? 'https' : 'http'}://localhost:${listenPort}`);
+    console.log(`AEGIS backend listening on ${server instanceof https.Server ? 'https' : 'http'}://localhost:${listenPort}`);
   });
 
   // Only once TLS actually came up (not the plain-HTTP fallback above) - httpPort's listener
