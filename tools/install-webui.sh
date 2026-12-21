@@ -1142,25 +1142,7 @@ update_packages() {
 # credentials: the original installation remains a rollback source. Never overwrite
 # a destination that already exists; conflicting state requires manual reconciliation.
 migrate_legacy_state() {
-  local old new
-  for old in /var/lib/nonraid-webui /etc/default/nonraid-share-server /etc/default/nonraid-cloudflared; do
-    case "$old" in
-      /var/lib/nonraid-webui) new=/var/lib/aegis ;;
-      /etc/default/nonraid-share-server) new=/etc/default/aegis-share-server ;;
-      /etc/default/nonraid-cloudflared) new=/etc/default/aegis-cloudflared ;;
-    esac
-    if [ -e "$old" ] && [ ! -e "$new" ]; then
-      log "Copying legacy state to $new without removing $old"
-      cp -a -- "$old" "$new"
-    elif [ -e "$old" ] && [ -e "$new" ]; then
-      if [ -f "$old" ] && [ -f "$new" ] && ! cmp -s "$old" "$new"; then
-        fail "conflicting legacy state: $old and $new; reconcile before installation"
-      fi
-      if [ -d "$old" ] && [ -d "$new" ]; then
-        log "Both state directories exist; preserving both without overwriting"
-      fi
-    fi
-  done
+  bash "$REPO_ROOT/tools/ci/migrate-legacy-state.sh"
 }
 
 STEPS=(
