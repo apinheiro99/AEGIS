@@ -842,6 +842,7 @@ install_share_server_systemd_unit() {
     systemctl stop nonraid-share-server.service
     systemctl enable aegis-share-server.service
     if ! systemctl restart aegis-share-server.service; then
+      systemctl disable --now aegis-share-server.service >/dev/null 2>&1 || true
       systemctl restart nonraid-share-server.service || true
       fail "AEGIS share server failed; legacy listener restored when possible"
     fi
@@ -1025,6 +1026,7 @@ restart_webui() {
   systemctl enable aegis.service
   if ! systemctl restart aegis.service; then
     log "AEGIS start failed; restoring legacy backend service when previously active"
+    systemctl disable --now aegis.service >/dev/null 2>&1 || true
     if [ "$old_active" -eq 1 ]; then systemctl restart nonraid-webui.service || true; fi
     fail "AEGIS backend failed to start"
   fi
