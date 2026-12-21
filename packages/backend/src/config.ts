@@ -312,7 +312,7 @@ export const config = {
   // except this one this backend also writes to (via PUT /cloudflared/token), not just reads -
   // see cloudflared/tokenStore.ts. Must match tools/systemd/cloudflared-tunnel.service's own
   // EnvironmentFile= path.
-  cloudflaredTokenEnvFilePath: str('CLOUDFLARED_TOKEN_ENV_FILE_PATH', '/etc/default/nonraid-cloudflared'),
+  cloudflaredTokenEnvFilePath: str('CLOUDFLARED_TOKEN_ENV_FILE_PATH', '/etc/default/aegis-cloudflared'),
   cloudflaredBin: str('CLOUDFLARED_BIN', 'cloudflared'),
   cloudflaredServiceName: str('CLOUDFLARED_SERVICE_NAME', 'cloudflared-tunnel'),
   shareServerServiceName: str('SHARE_SERVER_SERVICE_NAME', 'aegis-share-server'),

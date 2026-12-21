@@ -25,7 +25,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKEND_DIR="$REPO_ROOT/packages/backend"
 CLI_DIR="$REPO_ROOT/packages/cli"
-INSTALL_ROOT=/opt/nonraid-webui
+INSTALL_ROOT=/opt/aegis
 NODE_BIN=/usr/bin/node
 MERGERFS_MIN="2.42.0"
 # The kernel minor line (major.minor, e.g. "6.12") this install targets - see pin_kernel_minor()
@@ -56,11 +56,11 @@ PUBLIC_SHARE_DIR="$REPO_ROOT/packages/public-share"
 # backend/src/shareLinks/store.ts). Reserved for the admin backend's own state under this feature,
 # should anything ever need it beyond share_link.db itself (which lives under the existing
 # StateDirectory=nonraid-webui, /var/lib/nonraid-webui, same as everything else the backend owns).
-SHARE_LINKS_STATE_DIR=/var/lib/nonraid-webui/share-links
-SHARE_SERVER_ENV_FILE=/etc/default/nonraid-share-server
-CLOUDFLARED_TOKEN_ENV_FILE=/etc/default/nonraid-cloudflared
+SHARE_LINKS_STATE_DIR=/var/lib/aegis/share-links
+SHARE_SERVER_ENV_FILE=/etc/default/aegis-share-server
+CLOUDFLARED_TOKEN_ENV_FILE=/etc/default/aegis-cloudflared
 NFSD_THREADS=32
-LOG_DIR=/var/log/nonraid-webui
+LOG_DIR=/var/log/aegis
 LOG_FILE="$LOG_DIR/install-$(date +%Y%m%d-%H%M%S).log"
 # snapshot_before_update below - how many pre-update btrfs snapshots (and their GRUB rescue
 # entries) to keep around at once. 0 (the default) means keep every one, ever - cleanup is manual
@@ -811,7 +811,7 @@ provision_share_server_state() {
 
 install_webui_systemd_unit() {
   log "Installing systemd unit"
-  install -m 644 "$REPO_ROOT/tools/systemd/nonraid-webui.service" /etc/systemd/system/nonraid-webui.service
+  install -m 644 "$REPO_ROOT/tools/systemd/aegis.service" /etc/systemd/system/aegis.service
 
   log "Installing Avahi service-type file for SMB share discovery"
   mkdir -p /etc/avahi/services
@@ -834,9 +834,9 @@ install_rclone_systemd_unit() {
 # together once someone turns Share Links' internet access on (see routes/cloudflared.ts).
 install_share_server_systemd_unit() {
   log "Installing nonraid-share-server systemd unit"
-  install -m 644 "$REPO_ROOT/tools/systemd/nonraid-share-server.service" /etc/systemd/system/nonraid-share-server.service
+  install -m 644 "$REPO_ROOT/tools/systemd/aegis-share-server.service" /etc/systemd/system/aegis-share-server.service
   systemctl daemon-reload
-  systemctl disable --now nonraid-share-server >/dev/null 2>&1 || true
+  systemctl disable --now aegis-share-server >/dev/null 2>&1 || true
 }
 
 # The Cloudflare Tunnel client itself - same installed-but-off default as everything else here.
@@ -1005,8 +1005,19 @@ start_system_services() {
 restart_webui() {
   log "Reloading systemd and (re)starting nonraid-webui"
   systemctl daemon-reload
-  systemctl enable nonraid-webui
-  systemctl restart nonraid-webui
+  local old_active=0
+  if systemctl is-active --quiet nonraid-webui.service; then
+    old_active=1
+    systemctl stop nonraid-webui.service
+  fi
+  systemctl enable aegis.service
+  if ! systemctl restart aegis.service; then
+    log "AEGIS start failed; restoring legacy backend service when previously active"
+    if [ "$old_active" -eq 1 ]; then systemctl restart nonraid-webui.service || true; fi
+    fail "AEGIS backend failed to start"
+  fi
+  # Disable legacy autostart only after the new service successfully starts.
+  if [ "$old_active" -eq 1 ]; then systemctl disable nonraid-webui.service; fi
 }
 
 # Kept as its own canonical step (unchanged name/position) for a full install - a thin wrapper now
@@ -1020,7 +1031,7 @@ start_services() {
 
 print_summary() {
   echo
-  systemctl status nonraid-webui --no-pager || true
+  systemctl status aegis.service --no-pager || true
   echo
   log "Done. Visit http://<this-host>/ — first boot shows the admin account setup screen."
   log "Reminder: HTTPS can be enabled from Settings -> Security once you're ready — the session cookie's Secure flag auto-flips at boot once this app's own TLS is enabled, no manual config edit needed."
@@ -1048,13 +1059,13 @@ update_frontend() {
 update_share_server() {
   build_share_server
   stage_share_server
-  systemctl restart nonraid-share-server >/dev/null 2>&1 || true
+  systemctl restart aegis-share-server >/dev/null 2>&1 || true
 }
 
 update_public_share_frontend() {
   build_public_share_frontend
   stage_public_share_frontend
-  systemctl restart nonraid-share-server >/dev/null 2>&1 || true
+  systemctl restart aegis-share-server >/dev/null 2>&1 || true
 }
 
 # No restart_webui here - the CLI is a standalone binary, not part of the nonraid-webui service.
@@ -1113,8 +1124,34 @@ update_packages() {
 # "top-level" steps main() would otherwise call directly, not every helper function in this file
 # (install_node/check_node_version are internal to ensure_node and wouldn't do anything useful
 # run alone, so they're not listed here).
+# Copy-only transition for legacy installations. No deletion of the old data or
+# credentials: the original installation remains a rollback source. Never overwrite
+# a destination that already exists; conflicting state requires manual reconciliation.
+migrate_legacy_state() {
+  local old new
+  for old in /var/lib/nonraid-webui /etc/default/nonraid-share-server /etc/default/nonraid-cloudflared; do
+    case "$old" in
+      /var/lib/nonraid-webui) new=/var/lib/aegis ;;
+      /etc/default/nonraid-share-server) new=/etc/default/aegis-share-server ;;
+      /etc/default/nonraid-cloudflared) new=/etc/default/aegis-cloudflared ;;
+    esac
+    if [ -e "$old" ] && [ ! -e "$new" ]; then
+      log "Copying legacy state to $new without removing $old"
+      cp -a -- "$old" "$new"
+    elif [ -e "$old" ] && [ -e "$new" ]; then
+      if [ -f "$old" ] && [ -f "$new" ] && ! cmp -s "$old" "$new"; then
+        fail "conflicting legacy state: $old and $new; reconcile before installation"
+      fi
+      if [ -d "$old" ] && [ -d "$new" ]; then
+        log "Both state directories exist; preserving both without overwriting"
+      fi
+    fi
+  done
+}
+
 STEPS=(
   snapshot_before_update
+  migrate_legacy_state
   ensure_array_data_account
   ensure_share_server_account
   install_system_packages
