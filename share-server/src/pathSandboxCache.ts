@@ -1,4 +1,4 @@
-import { PathSandbox } from '@nonraid/shared/path-sandbox';
+import { PathSandbox } from '@aegis/shared/path-sandbox';
 
 const cache = new Map<string, PathSandbox>();
 

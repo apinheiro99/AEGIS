@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual, scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
-import { signPayload, verifyPayload } from '@nonraid/shared/signed-payload';
+import { signPayload, verifyPayload } from '@aegis/shared/signed-payload';
 import type { SessionPayload, TwoFactorPendingPayload } from './types.js';
 
 const scryptAsync = promisify(scrypt);
@@ -69,7 +69,7 @@ export function generateShareToken(): string {
 
 // signPayload/verifyPayload (the generic "signed {purpose, issuedAt, expiresAt}" core every cookie
 // this app issues is built on - session and 2FA-pending cookies here, share-server's own unlock
-// cookie with its own independent secret) now live in @nonraid/shared/signed-payload, imported
+// cookie with its own independent secret) now live in @aegis/shared/signed-payload, imported
 // above - share-server needs the identical primitive and has no dependency on this file. Not
 // re-exported from here: signSession/verifySession/signTwoFactorPending/verifyTwoFactorPending
 // below are this app's own real public surface, each fixing `purpose` so a caller can never

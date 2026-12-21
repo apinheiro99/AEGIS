@@ -1,7 +1,7 @@
 // Deliberately duplicated from backend/src/auth/cookies.ts's parseCookies (~15 lines) rather than
 // shared - this process's cookie handling is process-specific glue around its own SHARE_UNLOCK_SECRET
 // and its own `su_<shareId>` naming, not logic the two processes need to agree on the shape of (unlike
-// the signed-payload primitive itself, which IS shared - see @nonraid/shared/signed-payload).
+// the signed-payload primitive itself, which IS shared - see @aegis/shared/signed-payload).
 
 export function parseCookies(header: string | undefined): Record<string, string> {
   const cookies: Record<string, string> = {};

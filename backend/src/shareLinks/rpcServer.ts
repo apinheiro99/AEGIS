@@ -16,7 +16,7 @@ import type {
   TrueUpUploadBytesParams,
   UnlockShareParams,
   UnlockShareResult,
-} from '@nonraid/shared/share-link-rpc';
+} from '@aegis/shared/share-link-rpc';
 import { verifySecret } from '../auth/crypto.js';
 import { config } from '../config.js';
 import type { ShareLinkStore } from './store.js';

@@ -1,10 +1,10 @@
 import { realpath } from 'node:fs/promises';
-import { PathSandbox, SandboxError, assertValidSegmentName as sharedAssertValidSegmentName, isMountPoint as sharedIsMountPoint } from '@nonraid/shared/path-sandbox';
-import type { ResolvedPath as SharedResolvedPath } from '@nonraid/shared/path-sandbox';
+import { PathSandbox, SandboxError, assertValidSegmentName as sharedAssertValidSegmentName, isMountPoint as sharedIsMountPoint } from '@aegis/shared/path-sandbox';
+import type { ResolvedPath as SharedResolvedPath } from '@aegis/shared/path-sandbox';
 import { config } from '../config.js';
 import { HttpError } from '../httpError.js';
 
-// Thin wrapper over @nonraid/shared/path-sandbox, preserving every call
+// Thin wrapper over @aegis/shared/path-sandbox, preserving every call
 // site's existing signature - this file's own traversal/symlink-escape
 // logic (and its unit tests) now live in the shared package, since
 // share-server needs the identical guarantee, rooted at a share's own

@@ -13,7 +13,7 @@ import type {
   TrueUpUploadBytesParams,
   UnlockShareParams,
   UnlockShareResult,
-} from '@nonraid/shared/share-link-rpc';
+} from '@aegis/shared/share-link-rpc';
 import { config } from './config.js';
 
 /** Thrown by every call when the admin backend is unreachable (mid-reconnect, or the socket never

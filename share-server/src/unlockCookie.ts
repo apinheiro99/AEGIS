@@ -1,4 +1,4 @@
-import { signPayload, verifyPayload } from '@nonraid/shared/signed-payload';
+import { signPayload, verifyPayload } from '@aegis/shared/signed-payload';
 
 export interface ShareUnlockPayload {
   purpose: 'share_unlock';

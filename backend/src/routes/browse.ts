@@ -4,7 +4,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { Router, type Response } from 'express';
 import multer from 'multer';
-import { resolveInlineMedia } from '@nonraid/shared/media-kind';
+import { resolveInlineMedia } from '@aegis/shared/media-kind';
 import { suggestDirectories } from '../browse/suggest.js';
 import { config } from '../config.js';
 import { HttpError } from '../httpError.js';
@@ -79,7 +79,7 @@ export function browseRouter(browse: BrowseService): Router {
   });
 
   // Inline media/PDF viewing - same shape and same reasoning as share-server's own
-  // GET /api/shares/:token/view (see that route's doc comment and @nonraid/shared/media-kind's):
+  // GET /api/shares/:token/view (see that route's doc comment and @aegis/shared/media-kind's):
   // no Content-Disposition: attachment, Content-Type set explicitly from the shared allowlist
   // rather than trusted from the extension via a generic res.sendFile() default, nosniff header
   // set alongside it. Anything not on the allowlist 404s - the frontend falls back to the

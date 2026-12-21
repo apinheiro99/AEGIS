@@ -3,10 +3,10 @@ import { copyFile, readdir, readFile, rename, stat, unlink, writeFile } from 'no
 import path from 'node:path';
 import { Router, type Request, type Response } from 'express';
 import multer from 'multer';
-import { SandboxError } from '@nonraid/shared/path-sandbox';
-import { looksBinary, MAX_EDIT_BYTES } from '@nonraid/shared/text-file-guard';
-import { resolveInlineMedia } from '@nonraid/shared/media-kind';
-import type { ShareMode } from '@nonraid/shared/share-link-rpc';
+import { SandboxError } from '@aegis/shared/path-sandbox';
+import { looksBinary, MAX_EDIT_BYTES } from '@aegis/shared/text-file-guard';
+import { resolveInlineMedia } from '@aegis/shared/media-kind';
+import type { ShareMode } from '@aegis/shared/share-link-rpc';
 import { config } from '../config.js';
 import { parseCookies, serializeClearCookie, serializeCookie } from '../cookies.js';
 import { getPathSandbox } from '../pathSandboxCache.js';
