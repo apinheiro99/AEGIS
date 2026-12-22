@@ -74,6 +74,15 @@ if [ ! -e "$ROOT/etc/systemd/system/nonraid.service" ]; then
       mkdir -p "$(dirname "$ROOT$f")"; cp -a "$PRIV/host$f" "$ROOT$f"
     fi
   done
+  # Share users and groups come back with the same ids, so file ownership still matches.
+  if [ -s "$PRIV/host/groups" ]; then
+    while IFS=: read -r name _ gid _; do getent group "$name" >/dev/null || groupadd -g "$gid" "$name"; done < "$PRIV/host/groups"
+  fi
+  if [ -s "$PRIV/host/users" ]; then
+    while IFS=: read -r name _ uid gid _ _ shell; do
+      id "$name" >/dev/null 2>&1 || useradd -M -u "$uid" -g "$gid" -s "$shell" "$name"
+    done < "$PRIV/host/users"
+  fi
   steps=()
   for s in ensure_array_data_account ensure_share_server_account install_system_packages pin_kernel_minor \
     install_smb_conf configure_nfs_threads ensure_mergerfs ensure_tailscale ensure_cloudflared ensure_rclone \
@@ -92,6 +101,9 @@ fi
   for f in "${HOST_FILES[@]}"; do
     printf '[ -e %s%s ] && mkdir -p %s/host%s && cp -a %s%s %s/host%s\n' "$ROOT" "$f" "$PRIV" "$(dirname "$f")" "$ROOT" "$f" "$PRIV" "$f"
   done
+  for kind in passwd:users group:groups; do
+    printf 'mkdir -p %s/host && getent %s | awk -F: '\''$3 >= 1000 && $3 < 60000'\'' > %s/host/%s\n' "$PRIV" "${kind%:*}" "$PRIV" "${kind#*:}"
+  done
   echo 'exit 0'
 } > "$APP.new/host-copy.sh"
 chmod 700 "$APP.new/host-copy.sh"
@@ -107,6 +119,7 @@ UNITFILE
 {
   printf '[Unit]\nDescription=Watch the AEGIS host files\n\n[Path]\n'
   for f in "${HOST_FILES[@]}"; do echo "PathChanged=$f"; done
+  echo "PathChanged=/etc/passwd"
   printf '\n[Install]\nWantedBy=multi-user.target\n'
 } > "$(dirname "$UNIT")/aegis-host-copy.path"
 

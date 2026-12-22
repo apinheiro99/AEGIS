@@ -20,6 +20,7 @@ now() { cat "$r/opt/aegis/current.sha"; }
 
 mkdir -p "$r/projects/aegis-private/host/etc/default"; echo saved > "$r/projects/aegis-private/host/etc/default/nonraid"
 run deploy $one "$t/in"
+test -f "$r/projects/aegis-private/host/users"
 grep -q install_nonraid_driver "$t/provisioned"; grep -q saved "$r/etc/default/nonraid"
 echo "ok   empty host is set up and gets its saved files back"
 echo keep > "$r/projects/aegis-private/state/data/settings.json"; echo changed > "$r/etc/default/nonraid"
