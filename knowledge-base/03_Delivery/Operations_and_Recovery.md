@@ -29,4 +29,4 @@ Native systemd backend, privileged administrative process; `tools/install-webui.
 Local workers: parity, metrics, cache mover, backup, rclone, updates, activity, and LXC statistics. There is no distributed scheduler or universal transactional journal.
 
 ## Sources
-docs/architecture.md §8, §10–11; backend/src/system, metrics, activity, update.
+docs/architecture.md §8, §10–11; packages/backend/src/system, metrics, activity, update.

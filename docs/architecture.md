@@ -562,7 +562,7 @@ O teste atual src/selectors/status.test.ts cobre cinco casos de deriveProtection
 
 ## 15. Referências canônicas no repositório
 
-README.md; REQUIREMENTS.md; backend/API.md; SHARE-SERVER-SAFETY.md; packages/backend/src/index.ts; config.ts; nmd/client.ts e realClient.ts; routes/array.ts; diskQueue/service.ts; system/shutdownHook.ts; shares/service.ts; shareLinks/rpcServer.ts e store.ts; metrics/db.ts; packages/share-server/src/index.ts; auth/middleware.ts; src/App.tsx; package.json e lockfiles; tools/install-webui.sh e tools/systemd/.
+README.md; knowledge-base/03_Delivery/Production_Requirements.md; packages/backend/API.md; knowledge-base/04_Security/Identity_Authentication_and_Boundaries.md; packages/backend/src/index.ts; config.ts; nmd/client.ts e realClient.ts; routes/array.ts; diskQueue/service.ts; system/shutdownHook.ts; shares/service.ts; shareLinks/rpcServer.ts e store.ts; metrics/db.ts; packages/share-server/src/index.ts; auth/middleware.ts; src/App.tsx; package.json e lockfiles; tools/install-webui.sh e tools/systemd/.
 
 Referências de estilo: REACH docs/architecture.md (GitLab projeto 26, main) e NOMOS docs/architecture.md (checkout DEV). Este documento não importa a arquitetura desses produtos para AEGIS.
 

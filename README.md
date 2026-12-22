@@ -30,7 +30,7 @@ AEGIS is designed around **two complementary protection models: NonRAID and Snap
 - Manages users, groups, shares, Docker containers, and LXC containers.
 - Includes an authenticated file browser with upload, edit, search, media viewing, and public share links.
 - Supports local/remote backups with rclone, restore workflows, Apprise notifications, TLS, Tailscale, TOTP, and passkeys.
-- Provides REST API access plus the `nwctl` CLI/TUI.
+- Provides REST API access plus the `aegisctl` CLI/TUI.
 - Runs as native Linux services under systemd; no telemetry is sent by AEGIS.
 
 ## Engineering focus
@@ -69,7 +69,7 @@ npm run dev
 Backend:
 
 ```bash
-cd backend
+cd packages/backend
 npm install
 npm run dev
 ```

@@ -33,7 +33,7 @@ MERGERFS_MIN="2.42.0"
 # release, only once build_nonraid_driver() is confirmed to build clean against the new minor.
 # Existing installs pick up a bumped value the same way they pick up any other install-webui.sh
 # change - via Settings -> Update's "AEGIS" component, which re-runs pin_kernel_minor as
-# part of applying that update (see backend/src/update/apply.ts's applyWebuiUpdate).
+# part of applying that update (see packages/backend/src/update/apply.ts's applyWebuiUpdate).
 KERNEL_TARGET_MINOR="6.12"
 NONRAID_REPO_URL="https://github.com/qvr/nonraid.git"
 NONRAID_SRC_DIR=/usr/src/nonraid
@@ -41,11 +41,11 @@ ARRAY_DATA_GROUP=users
 ARRAY_DATA_GID=100
 ARRAY_DATA_USER=user
 ARRAY_DATA_UID=99
-# Share Links (packages/shared, backend/src/shareLinks/, share-server/, public-share/) - internet
+# Share Links (packages/shared, packages/backend/src/shareLinks/, packages/share-server/, packages/public-share/) - internet
 # file sharing via a Cloudflare Tunnel. share-server runs as its own dedicated, unprivileged
 # account (no fixed uid/gid needed - unlike ARRAY_DATA_USER above, nothing needs to reference this
 # one by number) with SupplementaryGroups=users for real /mnt access - see
-# tools/systemd/nonraid-share-server.service.
+# tools/systemd/aegis-share-server.service.
 SHARE_SERVER_USER=aegis-share
 SHARE_SERVER_GROUP=aegis-share
 SHARED_PKG_DIR="$REPO_ROOT/packages/shared"
@@ -53,7 +53,7 @@ SHARE_SERVER_DIR="$REPO_ROOT/packages/share-server"
 PUBLIC_SHARE_DIR="$REPO_ROOT/packages/public-share"
 # Root-owned, 0700 - share-server never touches this directory at all under the RPC redesign (it
 # has zero filesystem access to share_link.db, the admin backend's sole responsibility - see
-# backend/src/shareLinks/store.ts). Reserved for the admin backend's own state under this feature,
+# packages/backend/src/shareLinks/store.ts). Reserved for the admin backend's own state under this feature,
 # should anything ever need it beyond share_link.db itself (which lives under the existing
 # StateDirectory=aegis, /var/lib/aegis, same as everything else the backend owns).
 SHARE_LINKS_STATE_DIR=/var/lib/aegis/share-links
@@ -70,7 +70,7 @@ LOG_FILE="$LOG_DIR/install-$(date +%Y%m%d-%H%M%S).log"
 NONRAID_SNAPSHOT_KEEP="${NONRAID_SNAPSHOT_KEEP:-0}"
 NONRAID_SNAPSHOT_TOPVOL_MNT=/mnt/nonraid-topvol
 # The exact commit SHA of qvr/nonraid main that build_nonraid_driver() last successfully installed
-# - see backend/src/update/service.ts's matching NONRAID_DRIVER_VERSION_FILE comment.
+# - see packages/backend/src/update/service.ts's matching NONRAID_DRIVER_VERSION_FILE comment.
 NONRAID_DRIVER_VERSION_FILE=/etc/nonraid/driver-version
 
 log() { echo "==> $*"; }
@@ -167,7 +167,7 @@ snapshot_before_update() {
   fi
 
   # Both this script's own "pre-update-*" snapshots and any "manual-*" ones made on demand from
-  # the webui (backend/src/system/bootSnapshots.ts) share this one rescue menu - widened from
+  # the webui (packages/backend/src/system/bootSnapshots.ts) share this one rescue menu - widened from
   # "pre-update-" only so this regeneration (which always rewrites the whole file from scratch)
   # doesn't silently drop a manually-created snapshot's GRUB entry the next time an update runs.
   # Pruning above stays scoped to this script's own "pre-update-" snapshots only - manual ones are
@@ -234,9 +234,9 @@ ensure_array_data_account() {
 # nor the array-data account, with no filesystem access to share_link.db at all. No fixed uid/gid
 # (unlike ensure_array_data_account() above) - nothing else in this app needs to reference this
 # account by number, only by name (SupplementaryGroups=users in the systemd unit, and the RPC
-# socket's own group ownership - see backend/src/shareLinks/rpcServer.ts). `-G "$ARRAY_DATA_GROUP"`
+# socket's own group ownership - see packages/backend/src/shareLinks/rpcServer.ts). `-G "$ARRAY_DATA_GROUP"`
 # grants real /mnt read/write the same way the systemd unit's own SupplementaryGroups= would - set
-# both here and in tools/systemd/nonraid-share-server.service so a manual `sudo -u nonraid-share`
+# both here and in tools/systemd/aegis-share-server.service so a manual `sudo -u nonraid-share`
 # invocation (debugging, not the normal path) still has it too.
 ensure_share_server_account() {
   log "Checking for the $SHARE_SERVER_USER:$SHARE_SERVER_GROUP account"
@@ -285,7 +285,7 @@ install_system_packages() {
   apt-get update -qq
 
   log "Installing system dependencies"
-  # Everything AEGIS's own features shell out to at runtime — see ../REQUIREMENTS.md (this
+  # Everything AEGIS's own features shell out to at runtime — see ../knowledge-base/03_Delivery/Production_Requirements.md (this
   # script runs from tools/) for the authoritative list and why each one's needed — plus git/dkms/
   # build-essential, needed only by this script itself to build the NonRAID kernel driver from
   # source below (linux-headers-amd64 further down this same list is the other half of that: DKMS
@@ -372,7 +372,7 @@ EOF
 # home-directory concept, so those just show up as unexplained noise ("nobody", "print$") in
 # network-browse tools alongside the shares actually configured through the app. Replace it with
 # AEGIS's own minimal smb.conf instead - same managed-shares markers
-# (backend/src/shares/applier/realApplier.ts), just without the unused stock sections above them.
+# (packages/backend/src/shares/applier/realApplier.ts), just without the unused stock sections above them.
 # If a smb.conf from a previous install already has shares written into those markers, preserve
 # that block rather than blowing it away - only the static [global] section actually needs
 # refreshing.
@@ -402,7 +402,7 @@ install_smb_conf() {
 # Debian ships nfsd at 16 threads by default (an improvement over older releases' default of 8,
 # but still conservative for a NAS expected to serve several clients/streams at once) - bumping
 # it is a plain concurrency win with no correctness/durability tradeoff, unlike exports' sync vs
-# async (left alone - see backend/src/shares/applier/realApplier.ts's writeExportsBlock() for why
+# async (left alone - see packages/backend/src/shares/applier/realApplier.ts's writeExportsBlock() for why
 # every export stays `sync`). `nfsconf --set` is the package-sanctioned way to edit /etc/nfs.conf
 # - idempotent and comment-aware, unlike hand-rolled sed against a file nfs-kernel-server itself
 # also owns. Only takes effect on nfs-kernel-server's next (re)start, done in enable_services.
@@ -417,7 +417,7 @@ configure_nfs_threads() {
 # install needs reinstalling every single run. Stripping everything from the first "~" onward
 # before comparing (confirmed live against dpkg --compare-versions) avoids that.
 ensure_mergerfs() {
-  log "Checking mergerfs (needs $MERGERFS_MIN+ — Debian's own repo package is older and accepts an invalid High-water policy setting that crashes on the first write, see REQUIREMENTS.md)"
+  log "Checking mergerfs (needs $MERGERFS_MIN+ — Debian's own repo package is older and accepts an invalid High-water policy setting that crashes on the first write, see knowledge-base/03_Delivery/Production_Requirements.md)"
   local mergerfs_current mergerfs_current_bare
   mergerfs_current="$(dpkg-query -W -f='${Version}' mergerfs 2>/dev/null || true)"
   mergerfs_current_bare="${mergerfs_current%%~*}"
@@ -438,7 +438,7 @@ ensure_mergerfs() {
 }
 
 # Tailscale for the optional Tailscale settings section - not in Debian's own repos, needs their
-# apt repo added first. Disabled by default (see backend/src/settings/types.ts's TailscaleSettings)
+# apt repo added first. Disabled by default (see packages/backend/src/settings/types.ts's TailscaleSettings)
 # so nothing here starts/enables tailscaled - the webui's own enable toggle does that once someone
 # actually turns the feature on.
 ensure_tailscale() {
@@ -456,7 +456,7 @@ ensure_tailscale() {
   systemctl disable --now tailscaled >/dev/null 2>&1 || true
 }
 
-# cloudflared - the public transport for Share Links (see backend/src/cloudflared/,
+# cloudflared - the public transport for Share Links (see packages/backend/src/cloudflared/,
 # tools/systemd/cloudflared-tunnel.service). Same apt-repo-add shape as ensure_tailscale() above,
 # just Cloudflare's own repo instead - their `cloudflared` package isn't in Debian/Ubuntu's own
 # repos either. Cloudflare publishes one universal repo (suite "any", not per-codename like
@@ -551,14 +551,14 @@ ensure_node() {
     log "Node.js $node_version doesn't satisfy the version floor — reinstalling the pinned Node.js binary"
     install_node
     check_node_version
-    [ "$node_ok" -eq 1 ] || fail "$NODE_BIN is still v$node_version after reinstalling — need 20.6+ or 21.7+ (not 18.x, not 21.0-21.6). See ../REQUIREMENTS.md."
+    [ "$node_ok" -eq 1 ] || fail "$NODE_BIN is still v$node_version after reinstalling — need 20.6+ or 21.7+ (not 18.x, not 21.0-21.6). See ../knowledge-base/03_Delivery/Production_Requirements.md."
   fi
   log "Node.js v$node_version OK"
 }
 
 # Versioning convention for this component: qvr/nonraid is bare upstream with no version tags at
 # all, so track main's tip commit directly instead (AEGIS itself keeps the tag convention -
-# see backend/src/update/service.ts's top comment).
+# see packages/backend/src/update/service.ts's top comment).
 fetch_nonraid_source() {
   log "Fetching NonRAID from $NONRAID_REPO_URL (main branch tip)"
   if [ -d "$NONRAID_SRC_DIR/.git" ]; then
@@ -686,7 +686,7 @@ check_required_tools() {
   done
 }
 
-# @nonraid/shared (packages/shared/) - path-sandbox/signed-payload/text-file-guard/share-link-rpc,
+# @aegis/shared (packages/shared/) - path-sandbox/signed-payload/text-file-guard/share-link-rpc,
 # consumed by both the backend and share-server as `file:` deps (see NOTE below - this repo has no
 # workspace tooling, so a `file:` dep's `npm ci` just copies whatever's currently built into
 # node_modules, meaning this must run, freshly, before either consumer's own npm ci or they'd pick
@@ -694,7 +694,7 @@ check_required_tools() {
 # than being its own top-level STEPS entry, so there's no ordering footgun where someone runs
 # --step build_backend alone and gets a stale shared package silently baked in.
 build_shared_package() {
-  log "Building @nonraid/shared"
+  log "Building @aegis/shared"
   (cd "$SHARED_PKG_DIR" && npm ci && npm run build)
 }
 
@@ -714,7 +714,7 @@ build_cli() {
   (cd "$CLI_DIR" && npm ci && npm run build)
 }
 
-# share-server (share-server/) - the separate, unprivileged public-facing process. No
+# share-server (packages/share-server/) - the separate, unprivileged public-facing process. No
 # better-sqlite3 or any other database dependency at all, by design - see its own package.json.
 build_share_server() {
   build_shared_package
@@ -722,7 +722,7 @@ build_share_server() {
   (cd "$SHARE_SERVER_DIR" && npm ci && npm run build)
 }
 
-# public-share (public-share/) - the minimal visitor-facing frontend share-server serves directly,
+# public-share (packages/public-share/) - the minimal visitor-facing frontend share-server serves directly,
 # a separate build from the main admin SPA (build_frontend above).
 build_public_share_frontend() {
   log "Building public-share frontend"
@@ -736,7 +736,7 @@ build_public_share_frontend() {
 install_cli() {
   log "Installing the aegisctl CLI with aegisctl compatibility alias"
   ln -sf "$CLI_DIR/dist/index.js" /usr/local/bin/aegisctl
-  ln -sf "$CLI_DIR/dist/index.js" /usr/local/bin/aegisctl
+  ln -sf "$CLI_DIR/dist/index.js" /usr/local/bin/nwctl
   # This CLI used to be called nonraid-tool - drop the old symlink on an upgrade rather than
   # leaving a stale, identically-functional binary sitting under its pre-rename name forever.
   # config.ts's own loadConfig() separately migrates an existing ~/.config/nonraid-tool/
@@ -744,14 +744,14 @@ install_cli() {
   rm -f /usr/local/bin/nonraid-tool
 }
 
-# @nonraid/shared's staged counterpart to build_shared_package() above - needed because rsync -a
-# preserves node_modules/@nonraid/shared as the symlink npm's `file:` dependency actually is
+# @aegis/shared's staged counterpart to build_shared_package() above - needed because rsync -a
+# preserves node_modules/@aegis/shared as the symlink npm's `file:` dependency actually is
 # (../../../packages/shared, relative to wherever it physically sits) rather than copying its
 # contents. That relative target resolves fine inside the dev checkout, but once backend/'s or
-# share-server/'s node_modules gets rsynced into $INSTALL_ROOT on its own, the same "../../../"
-# from $INSTALL_ROOT/backend/node_modules/@nonraid/shared now points at $INSTALL_ROOT/packages/
+# packages/share-server/'s node_modules gets rsynced into $INSTALL_ROOT on its own, the same "../../../"
+# from $INSTALL_ROOT/backend/node_modules/@aegis/shared now points at $INSTALL_ROOT/packages/
 # shared - a directory nothing ever created, so the symlink dangles and the staged backend fails
-# to boot at all (`ERR_MODULE_NOT_FOUND: Cannot find package '@nonraid/shared'`). This just gives
+# to boot at all (`ERR_MODULE_NOT_FOUND: Cannot find package '@aegis/shared'`). This just gives
 # that path something real to resolve to, at the exact depth both consumers' symlinks already
 # expect - no change needed to the symlinks themselves. dist + package.json only: see
 # packages/shared/package.json, it has zero runtime dependencies of its own.
@@ -760,7 +760,7 @@ install_cli() {
 # top-level STEPS entry - same reasoning build_shared_package() above already documents (no
 # ordering footgun where a lone --step stage_backend leaves this out).
 stage_shared_package() {
-  log "Staging @nonraid/shared into $INSTALL_ROOT/packages/shared"
+  log "Staging @aegis/shared into $INSTALL_ROOT/packages/shared"
   mkdir -p "$INSTALL_ROOT/packages/shared"
   rsync -a --delete "$SHARED_PKG_DIR/dist/" "$INSTALL_ROOT/packages/shared/dist/"
   cp "$SHARED_PKG_DIR/package.json" "$INSTALL_ROOT/packages/shared/"
@@ -795,16 +795,16 @@ stage_install() {
 
 # Mirrors stage_backend() exactly - same rsync dist+node_modules, same prune-the-staged-copy-only
 # shape. Ownership of the staged tree itself stays root (install-webui.sh always runs as root and
-# never chowns /opt) - tools/systemd/nonraid-share-server.service's User=/Group= only affects what
+# never chowns /opt) - tools/systemd/aegis-share-server.service's User=/Group= only affects what
 # the *running process* can do, not who owns the files on disk, same as every other User=-scoped
 # unit anywhere else in this OS.
 stage_share_server() {
   stage_shared_package
   log "Staging share-server into $INSTALL_ROOT/share-server"
   mkdir -p "$INSTALL_ROOT/share-server"
-  rsync -a --delete "$SHARE_SERVER_DIR/dist/" "$INSTALL_ROOT/share-server/dist/"
-  rsync -a --delete "$SHARE_SERVER_DIR/node_modules/" "$INSTALL_ROOT/share-server/node_modules/"
-  cp "$SHARE_SERVER_DIR/package.json" "$SHARE_SERVER_DIR/package-lock.json" "$INSTALL_ROOT/share-server/"
+  rsync -a --delete "$SHARE_SERVER_DIR/dist/" "$INSTALL_ROOT/packages/share-server/dist/"
+  rsync -a --delete "$SHARE_SERVER_DIR/node_modules/" "$INSTALL_ROOT/packages/share-server/node_modules/"
+  cp "$SHARE_SERVER_DIR/package.json" "$SHARE_SERVER_DIR/package-lock.json" "$INSTALL_ROOT/packages/share-server/"
   (cd "$INSTALL_ROOT/share-server" && npm prune --omit=dev)
 }
 
@@ -816,7 +816,7 @@ stage_public_share_frontend() {
 
 # Root-owned state directory + the share-server unit's own EnvironmentFile (SHARE_UNLOCK_SECRET) -
 # generated once, left alone on every re-run (a fresh secret on every update would invalidate
-# every visitor's unlock cookie for no reason - see share-server/src/config.ts's own doc comment
+# every visitor's unlock cookie for no reason - see packages/share-server/src/config.ts's own doc comment
 # on why a *stable* secret matters). Idempotent: skips straight past the openssl rand line if the
 # env file already has a real value in it.
 provision_share_server_state() {
@@ -832,7 +832,7 @@ provision_share_server_state() {
   chown "$SHARE_SERVER_USER:$SHARE_SERVER_GROUP" "$SHARE_SERVER_ENV_FILE"
   chmod 0600 "$SHARE_SERVER_ENV_FILE"
 
-  # The Cloudflare Tunnel token env file (see backend/src/cloudflared/tokenStore.ts) - created
+  # The Cloudflare Tunnel token env file (see packages/backend/src/cloudflared/tokenStore.ts) - created
   # empty here so the file exists with the right permissions from the very first boot; PUT
   # /cloudflared/token (run as this backend's own root process) overwrites it once a real token is
   # set. Owned root (not $SHARE_SERVER_USER) since only the admin backend and cloudflared-tunnel's
@@ -1101,7 +1101,7 @@ update_frontend() {
 # restart_webui here too, not a share-server-specific restart - the shared package it depends on
 # just rebuilt (build_share_server calls build_shared_package), and re-linking that into the admin
 # backend's own node_modules only actually happens on the backend's next `npm ci`/restart. In
-# practice this only matters if @nonraid/shared itself changed; harmless otherwise.
+# practice this only matters if @aegis/shared itself changed; harmless otherwise.
 update_share_server() {
   build_share_server
   stage_share_server

@@ -14,7 +14,7 @@ aegisctl --version   # or: aegisctl version, or: aegisctl -V
 sudo bash tools/install-webui.sh
 ```
 
-This puts a `aegisctl` command on `PATH` (a symlink to `cli/dist/index.js`). To rebuild and reinstall just the CLI later, without touching anything else:
+This puts a `aegisctl` command on `PATH` (a symlink to `packages/cli/dist/index.js`). To rebuild and reinstall just the CLI later, without touching anything else:
 
 ```bash
 sudo bash tools/install-webui.sh --step update_cli
@@ -23,7 +23,7 @@ sudo bash tools/install-webui.sh --step update_cli
 For local development, run it straight from source:
 
 ```bash
-cd cli
+cd packages/cli
 npm install
 npm run dev -- <command>   # tsx, no build step
 ```
@@ -56,11 +56,11 @@ For scripting or CI, skip the saved config file entirely:
 
 | Variable | Purpose |
 |---|---|
-| `NONRAID_HOST` | Backend URL, e.g. `http://nonraid.lan`. Overrides the saved config. |
-| `NONRAID_TOKEN` | Bearer token. Overrides the saved config. |
-| `NONRAID_INSECURE` | Set to `1` to skip TLS certificate verification (self-signed cert). |
+| `AEGIS_HOST` | Backend URL. Overrides the saved config. |
+| `AEGIS_TOKEN` | Bearer token. Overrides the saved config. |
+| `AEGIS_INSECURE` | Set to `1` to skip TLS certificate verification (self-signed cert). |
 
-These take priority over `~/.config/aegisctl/config.json` whenever set — there's no per-command `--host`/`--token` flag, only `login` itself takes `--host`.
+The legacy `NONRAID_HOST`, `NONRAID_TOKEN`, and `NONRAID_INSECURE` names remain compatibility fallbacks. AEGIS variables take priority over `~/.config/aegisctl/config.json` whenever set — there's no per-command `--host`/`--token` flag, only `login` itself takes `--host`.
 
 ## JSON output
 
@@ -138,4 +138,4 @@ npx oxlint src/                     # lint
 npm run build                       # build
 ```
 
-See `backend/API.md` for the full backend route reference this CLI talks to.
+See `packages/backend/API.md` for the full backend route reference this CLI talks to.
