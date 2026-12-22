@@ -55,7 +55,7 @@ PUBLIC_SHARE_DIR="$REPO_ROOT/packages/public-share"
 # has zero filesystem access to share_link.db, the admin backend's sole responsibility - see
 # backend/src/shareLinks/store.ts). Reserved for the admin backend's own state under this feature,
 # should anything ever need it beyond share_link.db itself (which lives under the existing
-# StateDirectory=AEGIS, /var/lib/AEGIS, same as everything else the backend owns).
+# StateDirectory=aegis, /var/lib/aegis, same as everything else the backend owns).
 SHARE_LINKS_STATE_DIR=/var/lib/aegis/share-links
 SHARE_SERVER_ENV_FILE=/etc/default/aegis-share-server
 CLOUDFLARED_TOKEN_ENV_FILE=/etc/default/aegis-cloudflared
@@ -204,7 +204,7 @@ EOF
   log "Registered ${#retained[@]} rescue snapshot(s) in /boot/grub/custom.cfg (no update-grub needed)"
 }
 
-# AEGIS itself runs as root (see AEGIS.service — no User= override), the same way
+# AEGIS itself runs as root (see aegis.service — no User= override), the same way
 # other single-appliance array OS designs work, so there's no separate service account to provision
 # here. What still needs a fixed identity is array/pool/cache data ownership: this app chowns and
 # sets a default ACL for $ARRAY_DATA_USER:$ARRAY_DATA_GROUP on that data (see
@@ -1051,19 +1051,19 @@ restart_webui() {
   log "Reloading systemd and (re)starting AEGIS"
   systemctl daemon-reload
   local old_active=0
-  if systemctl is-active --quiet AEGIS.service; then
+  if systemctl is-active --quiet aegis.service; then
     old_active=1
-    systemctl stop AEGIS.service
+    systemctl stop aegis.service
   fi
   systemctl enable aegis.service
   if ! systemctl restart aegis.service; then
     log "AEGIS start failed; restoring legacy backend service when previously active"
     systemctl disable --now aegis.service >/dev/null 2>&1 || true
-    if [ "$old_active" -eq 1 ]; then systemctl restart AEGIS.service || true; fi
+    if [ "$old_active" -eq 1 ]; then systemctl restart aegis.service || true; fi
     fail "AEGIS backend failed to start"
   fi
   # Disable legacy autostart only after the new service successfully starts.
-  if [ "$old_active" -eq 1 ]; then systemctl disable AEGIS.service; fi
+  if [ "$old_active" -eq 1 ]; then systemctl disable aegis.service; fi
 }
 
 # Kept as its own canonical step (unchanged name/position) for a full install - a thin wrapper now
