@@ -136,6 +136,7 @@ default:
     - Tests
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "work/aegis-migration"'
   script:
     - npm --prefix packages/shared ci --cache ../../.npm --prefer-offline --no-audit --no-fund
     - npm --prefix packages/shared run build
