@@ -23,7 +23,8 @@ for disk in /dev/sdb /dev/sdc /dev/sdd /dev/sde /dev/sdf /dev/sdg; do
   while read -r part; do test "$part" = "$disk" || wipefs -a "$part" >/dev/null; done < <(lsblk -lnpo NAME "$disk")
   wipefs -a "$disk" >/dev/null
 done
-modprobe nonraid >/dev/null 2>&1 || modprobe md_nonraid
+# Loaded with the superblock, as in production; without it the array exists only in memory.
+modprobe nonraid super=/nonraid.dat >/dev/null 2>&1 || modprobe md_nonraid super=/nonraid.dat
 # A fresh application state for each run; the admin account (auth.json) stays.
 systemctl stop aegis.service
 find "$STATE/data" -mindepth 1 ! -name auth.json -delete
