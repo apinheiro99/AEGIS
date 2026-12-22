@@ -15,11 +15,11 @@ Type=simple
 # on, and the whole point of this feature's architecture is that even a fully compromised
 # share-server process has no filesystem access to share_link.db, no route to the admin API, and
 # only the narrow RPC calls backend/src/shareLinks/rpcServer.ts exposes.
-User=nonraid-share
-Group=nonraid-share
+User=aegis-share
+Group=aegis-share
 # Real /mnt read/write for the actual file I/O - the classic nobody:users (99:100) convention this
 # app already uses everywhere else (see backend/src/config.ts's arrayDataGroup doc comment).
-# Uploaded/edited files land owned by nonraid-share, not uid 99 - this account has no way to chown
+# Uploaded/edited files land owned by aegis-share, not uid 99 - this account has no way to chown
 # to an arbitrary uid without root, unlike the admin backend's own chownArrayOwner().
 SupplementaryGroups=users
 EnvironmentFile=/etc/default/aegis-share-server

@@ -46,8 +46,8 @@ ARRAY_DATA_UID=99
 # account (no fixed uid/gid needed - unlike ARRAY_DATA_USER above, nothing needs to reference this
 # one by number) with SupplementaryGroups=users for real /mnt access - see
 # tools/systemd/nonraid-share-server.service.
-SHARE_SERVER_USER=nonraid-share
-SHARE_SERVER_GROUP=nonraid-share
+SHARE_SERVER_USER=aegis-share
+SHARE_SERVER_GROUP=aegis-share
 SHARED_PKG_DIR="$REPO_ROOT/packages/shared"
 SHARE_SERVER_DIR="$REPO_ROOT/packages/share-server"
 PUBLIC_SHARE_DIR="$REPO_ROOT/packages/public-share"
@@ -240,12 +240,44 @@ ensure_array_data_account() {
 # invocation (debugging, not the normal path) still has it too.
 ensure_share_server_account() {
   log "Checking for the $SHARE_SERVER_USER:$SHARE_SERVER_GROUP account"
+  # Rename in place: UID/GID remain identical, so existing files and ACLs
+  # retain ownership without recursively chowning /mnt or other datasets.
+  # Stop the old public service before modifying its account.
+  if id nonraid-share >/dev/null 2>&1; then
+    if id "$SHARE_SERVER_USER" >/dev/null 2>&1; then
+      fail "both legacy and AEGIS share users exist; refusing ambiguous migration"
+    fi
+    if getent group "$SHARE_SERVER_GROUP" >/dev/null 2>&1; then
+      fail "target AEGIS share group already exists; refusing ambiguous migration"
+    fi
+    if ! getent group nonraid-share >/dev/null 2>&1; then
+      fail "legacy share user exists without its group; manual reconciliation required"
+    fi
+    local legacy_gid legacy_uid
+    legacy_gid=$(getent group nonraid-share | cut -d: -f3)
+    legacy_uid=$(id -u nonraid-share)
+    [ "$(id -g nonraid-share)" = "$legacy_gid" ] || fail "unexpected legacy primary group"
+    systemctl stop nonraid-share-server.service || fail "could not stop legacy share server"
+    groupmod -n "$SHARE_SERVER_GROUP" nonraid-share
+    if ! usermod -l "$SHARE_SERVER_USER" nonraid-share; then
+      groupmod -n nonraid-share "$SHARE_SERVER_GROUP" || true
+      fail "could not rename legacy share user"
+    fi
+    if ! usermod -g "$SHARE_SERVER_GROUP" "$SHARE_SERVER_USER"; then
+      log "Share user renamed but primary group update failed; manual reconciliation required"
+      fail "could not update share user's primary group"
+    fi
+    [ "$(id -u "$SHARE_SERVER_USER")" = "$legacy_uid" ] || fail "share UID changed"
+    [ "$(id -g "$SHARE_SERVER_USER")" = "$legacy_gid" ] || fail "share GID changed"
+    log "Renamed share identity preserving UID=$legacy_uid and GID=$legacy_gid"
+  fi
   if ! getent group "$SHARE_SERVER_GROUP" >/dev/null 2>&1; then
     groupadd --system "$SHARE_SERVER_GROUP"
   fi
   if ! id "$SHARE_SERVER_USER" >/dev/null 2>&1; then
     useradd --system -M -s /usr/sbin/nologin -g "$SHARE_SERVER_GROUP" -G "$ARRAY_DATA_GROUP" "$SHARE_SERVER_USER"
   fi
+  [ "$(id -g "$SHARE_SERVER_USER")" = "$(getent group "$SHARE_SERVER_GROUP" | cut -d: -f3)" ] || fail "invalid share primary group"
 }
 
 install_system_packages() {
@@ -838,13 +870,12 @@ install_share_server_systemd_unit() {
   systemctl daemon-reload
   # Preserve the existing Share Links availability during a legacy migration.
   # Never start the public listener if it was previously disabled.
-  if systemctl is-active --quiet nonraid-share-server.service; then
+  if systemctl is-enabled --quiet nonraid-share-server.service; then
     systemctl stop nonraid-share-server.service
     systemctl enable aegis-share-server.service
     if ! systemctl restart aegis-share-server.service; then
       systemctl disable --now aegis-share-server.service >/dev/null 2>&1 || true
-      systemctl restart nonraid-share-server.service || true
-      fail "AEGIS share server failed; legacy listener restored when possible"
+      fail "AEGIS share server failed; legacy service retained disabled from running until identity is reconciled"
     fi
     systemctl disable nonraid-share-server.service
   elif ! systemctl is-enabled --quiet aegis-share-server.service; then

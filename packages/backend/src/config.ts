@@ -295,7 +295,7 @@ export const config = {
   shareTokenKeyPath: str('SHARE_TOKEN_KEY_PATH', path.join(process.cwd(), 'data', 'share-token.key')),
   // The narrow Unix-socket RPC boundary share-server talks to instead - see
   // shareLinks/rpcServer.ts. /run is tmpfs; tools/systemd/nonraid-webui.service's
-  // RuntimeDirectory=nonraid-webui creates this directory (root:nonraid-share, 0750) on every
+  // RuntimeDirectory=nonraid-webui creates this directory (root:aegis-share, 0750) on every
   // start/restart. Overridable so local dev (unprivileged, no real /run/nonraid-webui) can point
   // this at a writable path instead - production always uses the real default.
   shareRpcSocketPath: str('SHARE_RPC_SOCKET_PATH', '/run/aegis/share-rpc.sock'),
@@ -304,7 +304,7 @@ export const config = {
   // that account (via group membership) can connect at all, alongside root itself. Best-effort:
   // a host where this group doesn't exist yet (e.g. local dev, or before install-webui.sh has run)
   // just leaves the socket root-owned rather than failing startup - see rpcServer.ts.
-  shareServerGroup: str('SHARE_SERVER_GROUP', 'nonraid-share'),
+  shareServerGroup: str('SHARE_SERVER_GROUP', 'aegis-share'),
   // Cloudflare Tunnel (backend/src/cloudflared/) - the public transport share links go out over.
   // The tunnel token is a real bearer credential (equivalent to a root SSH key for whatever
   // ingress rule it's configured with), so it never lives in settings.json alongside plain

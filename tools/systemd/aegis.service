@@ -10,10 +10,10 @@ StateDirectory=aegis
 # config.ts's shareRpcSocketPath). Simpler and more robust than the backend doing its own
 # mkdir/chmod/chown dance in application code for the directory itself - this unit owns creating
 # it, the app just binds a socket inside it and (best-effort) chowns that socket plus this
-# directory to root:nonraid-share so share-server's own dedicated account can reach it. Since this
+# directory to root:aegis-share so share-server's own dedicated account can reach it. Since this
 # unit has no User=/Group= override (runs as root), systemd creates the directory as root:root -
 # rpcServer.ts's own chown of the directory afterward is what actually makes it traversable by the
-# nonraid-share group; RuntimeDirectoryMode= only sets the initial, pre-chown permissions.
+# aegis-share group; RuntimeDirectoryMode= only sets the initial, pre-chown permissions.
 RuntimeDirectory=aegis
 RuntimeDirectoryMode=0750
 WorkingDirectory=/var/lib/aegis
