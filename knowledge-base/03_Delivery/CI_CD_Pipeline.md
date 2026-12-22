@@ -31,7 +31,7 @@ flowchart TD
   TAG --> GH["Publish GitHub if enabled"]
   GH --> PROD["Deploy Production if configured"]
 ```
-GitHub publishing is conditional (AEGIS_PUBLISH_GITHUB=true); production deployment requires `AEGIS_PROD_*` variables. The actual dependency order is defined in `.gitlab-ci.yml`. The current configuration creates a single artifact per SHA and promotes it to production without rebuilding.
+GitHub publishing is conditional (PUBLISH_GITHUB=true); production deployment requires `AEGIS_PROD_*` variables. The actual dependency order is defined in `.gitlab-ci.yml`. The current configuration creates a single artifact per SHA and promotes it to production without rebuilding.
 
 ## Components
 - `tools/ci/test-split.mjs` (the same in every project) splits the tests by LPT; `tools/ci/test-config.mjs` lists this project's tests.

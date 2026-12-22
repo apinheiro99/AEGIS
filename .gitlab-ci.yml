@@ -227,7 +227,7 @@ default:
     reports:
       dotenv: release.env
 
-# Skips until the project variable AEGIS_PUBLISH_GITHUB is "true". The key is the shared one; the
+# Skips until the project variable PUBLISH_GITHUB is "true". The key is the shared one; the
 # repository address is a project variable.
 "Publish GitHub":
   stage: release
@@ -242,7 +242,7 @@ default:
   before_script: []
   script:
     - |
-      if [ "$AEGIS_PUBLISH_GITHUB" != "true" ]; then echo "Publication is off (AEGIS_PUBLISH_GITHUB); skipped."; exit 0; fi
+      if [ "$PUBLISH_GITHUB" != "true" ]; then echo "Publication is off (PUBLISH_GITHUB); skipped."; exit 0; fi
     - tools/ci/publish-github.sh
 
 # Production jobs exist only after the production variables are configured in GitLab.
