@@ -31,12 +31,12 @@ flowchart LR
   PUBLIC["Public Share SPA"] --> PUB
 ```
 ## Responsibilities
-- backend/src/index.ts: initialization, API, and workers.
-- backend/src/nmd and routes/array.ts: NonRAID driver, state, and lifecycle.
-- backend/src/diskQueue, parity, cache, shares: storage coordination.
-- backend/src/auth, users, shareLinks: authentication and access.
-- backend/src/docker, lxc, apps, rclone, system: Linux integrations.
-- src/: UI; cli/: HTTP client; public-share/ and share-server/: isolated public surface; packages/shared/: shared contracts.
+- packages/backend/src/index.ts: initialization, API, and workers.
+- packages/backend/src/nmd and routes/array.ts: NonRAID driver, state, and lifecycle.
+- packages/backend/src/diskQueue, parity, cache, shares: storage coordination.
+- packages/backend/src/auth, users, shareLinks: authentication and access.
+- packages/backend/src/docker, lxc, apps, rclone, system: Linux integrations.
+- src/: UI; packages/cli/: HTTP client; packages/public-share/ and packages/share-server/: isolated public surface; packages/shared/: shared contracts.
 - The code does not follow strict Clean Architecture: handlers also orchestrate services.
 
 ## Principles

@@ -1,7 +1,7 @@
-# nonraid-webui backend API
+# AEGIS backend API
 
 Full HTTP API reference. Config is plain environment variables, read once at startup with hardcoded
-defaults when unset - see each module's own `str(...)`/`num(...)` calls in `backend/src/config.ts`
+defaults when unset - see each module's own `str(...)`/`num(...)` calls in `packages/backend/src/config.ts`
 for the full list. This backend runs as root (no privilege drop, no sudoers rule) since every
 external tool it shells out to (`nmdctl`, Docker, `smartctl`, `mount`/`mergerfs`, `useradd`/
 `smbpasswd`, ...) needs root anyway - see the root README's Project layout section for which
@@ -148,7 +148,7 @@ Operates over the whole `/mnt` tree (not scoped per-share) - paths are absolute 
 | GET | `/browse/suggest` | `?path=&scope=binds\|browse` | Directory-name autocomplete. `binds` scopes to Docker/Apps bind-mount roots, `browse` to the file-browser root. |
 | GET | `/browse/size` | `?path=` | `{ bytes }` - on-demand recursive size (`du`), not part of `list()`. |
 | GET | `/browse/download` | `?path=` | Streams the file. |
-| GET | `/browse/view` | `?path=` | Inline (non-attachment) view of an image/video/audio/PDF - `Content-Type` is set from `@nonraid/shared/media-kind`'s own extension allowlist (never trusted from the file's actual bytes or a generic MIME guess) plus `X-Content-Type-Options: nosniff`. `404`s for anything not on that allowlist (SVG/HTML-adjacent formats deliberately excluded) - the frontend falls back to Download for those. |
+| GET | `/browse/view` | `?path=` | Inline (non-attachment) view of an image/video/audio/PDF - `Content-Type` is set from `@aegis/shared/media-kind`'s own extension allowlist (never trusted from the file's actual bytes or a generic MIME guess) plus `X-Content-Type-Options: nosniff`. `404`s for anything not on that allowlist (SVG/HTML-adjacent formats deliberately excluded) - the frontend falls back to Download for those. |
 | GET | `/browse/download-archive` | `?path=&names=` | Streams a `.tar.gz` of a folder, or several selected entries within one folder - `path` is their shared parent, `names` a JSON-encoded array of basenames. Built with the `tar` package's own streaming Pack (never buffered server-side). |
 | POST | `/browse/mkdir` | `{ path, name }` | `201` on success. |
 | POST | `/browse/rename` | `{ path, newName }` | |
@@ -234,7 +234,7 @@ Operates over the whole `/mnt` tree (not scoped per-share) - paths are absolute 
 | PUT | `/system/timezone` | `{ timezone }` | |
 | POST | `/system/reboot` | - | Reboots the whole host. |
 | POST | `/system/reload-driver` | - | Manual retry of the driver reload a superblock restore already attempts automatically. Both this and the automatic reload always stop Docker + running LXC containers first if something is holding an array disk busy (no opt-in flag - there's no admin watching either one to ask), restarting them afterward regardless of outcome. |
-| POST | `/system/restart-services` | `{ restartDocker? }` | Restarts SMB, NFS, reloads the driver, optionally restarts Docker, then self-restarts nonraid-webui (drops the connection - the client reconnects automatically). The "make everything take effect" action after a config restore. Same always-on Docker/LXC-stop-and-restart as `/system/reload-driver` around the driver-reload step. That reload only re-imports the superblock - it never mounts array disks - so if Docker's storage is on an array disk and the array isn't started, the separate Docker *restart* below is skipped instead of bouncing it against an unmounted path (reported in the response as `docker: { ok: false, message }` rather than attempted). |
+| POST | `/system/restart-services` | `{ restartDocker? }` | Restarts SMB, NFS, reloads the driver, optionally restarts Docker, then self-restarts AEGIS (drops the connection - the client reconnects automatically). The "make everything take effect" action after a config restore. Same always-on Docker/LXC-stop-and-restart as `/system/reload-driver` around the driver-reload step. That reload only re-imports the superblock - it never mounts array disks - so if Docker's storage is on an array disk and the array isn't started, the separate Docker *restart* below is skipped instead of bouncing it against an unmounted path (reported in the response as `docker: { ok: false, message }` rather than attempted). |
 | POST | `/system/boot-disk/benchmark/read` | `{ durationSeconds? }` | `404` if no boot disk detected, `409` if a parity check/clear is active. |
 | POST | `/system/boot-disk/benchmark/write` | `{ durationSeconds? }` | |
 | GET | `/system/boot-disk/backup/image` | - | Streams a raw image of the boot disk. `404` if none detected. |
@@ -251,7 +251,7 @@ degradation as Tailscale/Rclone's own `installed: false`. Both the automatic one
 one GRUB rescue menu, kept in sync on every create/delete - there's no "reboot into this" action
 from the UI (an earlier version had one; dropped after confirming live that GRUB's own one-shot
 next-boot override doesn't reliably self-clear on this setup). Booting into one for real recovery
-is still done manually from the physical GRUB menu. See `backend/src/system/bootSnapshots.ts`.
+is still done manually from the physical GRUB menu. See `packages/backend/src/system/bootSnapshots.ts`.
 
 | Method | Path | Body/Params | Response / Notes |
 |---|---|---|---|
@@ -268,11 +268,11 @@ same `/system/backup/restore/commit`, which only ever cares about the staged tok
 came from.
 
 **Encryption**: Local Backups and each Remote Backup sync job can optionally password-encrypt
-their own archives (`openssl enc`, AES-256/PBKDF2 - see `backend/src/system/backupCrypto.ts`).
+their own archives (`openssl enc`, AES-256/PBKDF2 - see `packages/backend/src/system/backupCrypto.ts`).
 Every archive gets a plaintext `.meta.json` sidecar written alongside it either way (same
 directory locally, same remote path for rclone) recording `{ version, createdAt, scope,
 categories, encrypted }` - a missing sidecar (a backup made before this feature shipped) reads as
-`{ encrypted: false, categories: null }` everywhere, never an error (`backend/src/system/
+`{ encrypted: false, categories: null }` everywhere, never an error (`packages/backend/src/system/
 backupMeta.ts`). All three preview routes below accept an optional `password` and decrypt to a
 temp plaintext file *before* ever building the preview - a missing/wrong password fails with
 `400` and `{ code: "PASSWORD_REQUIRED" }` in the body (see `PasswordRequiredError`/
@@ -307,7 +307,7 @@ Either way, `installed` comes back `null` (not an error) when nothing's been bui
 | Method | Path | Body/Params | Response / Notes |
 |---|---|---|---|
 | GET | `/update/status` | - | Cached result of the last check (`UpdateStatus`) - never hits the network, safe to poll. All-null/unknown shape before the first check has ever run. |
-| POST | `/update/check` | - | Live check against GitHub: tags for `nonraidWebui`, `main`'s tip commit for `nonraid`. `UpdateStatus`: `{ nonraid, nonraidWebui, cliTool, checkedAt }`, each component `{ installed, latest, upToDate, checkError, runningMatchesInstalled }` - `upToDate`/`runningMatchesInstalled` are `null` (not `false`) when it can't be determined, not just "no". An update is available whenever `upToDate === false`, *or* `installed === null` with a real `latest` (nothing built/stamped yet, but something to move to) - see `hasUpdateAvailable()` in `backend/src/update/service.ts`. |
+| POST | `/update/check` | - | Live check against GitHub: tags for `nonraidWebui`, `main`'s tip commit for `nonraid`. `UpdateStatus`: `{ nonraid, nonraidWebui, cliTool, checkedAt }`, each component `{ installed, latest, upToDate, checkError, runningMatchesInstalled }` - `upToDate`/`runningMatchesInstalled` are `null` (not `false`) when it can't be determined, not just "no". An update is available whenever `upToDate === false`, *or* `installed === null` with a real `latest` (nothing built/stamped yet, but something to move to) - see `hasUpdateAvailable()` in `packages/backend/src/update/service.ts`. |
 | GET | `/update/changelog` | `?component=nonraid\|nonraidWebui&tag=` | `{ tag, body }` - the GitHub Release body for `tag` on that component's repo, `body: null` when that tag has no Release object. Always `null` for `nonraid` now - a commit SHA is never a real tag, so it has no releases to show. |
 | POST | `/update/apply` | `{ component: 'nonraid'\|'nonraidWebui' }` | Re-checks live first; `409` if no update is available (same `hasUpdateAvailable()` gate as above). Runs `install-webui.sh` on the host. `nonraid`: rebuilds/reinstalls the kernel module via DKMS only - never touches the *live* loaded module (reload that separately via Settings > Services). `nonraidWebui`: builds + stages only, then this backend restarts itself in place on success (response still returns first: `{ ok, message: "...restarting now...", output }` - the client reconnects automatically). `ApplyResult`: `{ ok, message, output }` - `output` is the last 200 lines of the install script's combined stdout+stderr. |
 
@@ -346,15 +346,15 @@ here is only meaningful once the feature's switched on.
 
 Shares a folder or file over the internet via a random, unguessable link, through a Cloudflare
 Tunnel. Deliberately named "share link"/`ShareLink` everywhere, never "share"/`Share` - that name
-already means this app's own SMB/NFS share feature (`backend/src/shares/`), an unrelated concept.
+already means this app's own SMB/NFS share feature (`packages/backend/src/shares/`), an unrelated concept.
 The header requirement shaping this feature's architecture is "as secure as possible": the
 public-facing process (`share-server`, a separate, unprivileged OS process - see the root README's
 Project layout section) has **zero filesystem access** to `share_link.db`, the SQLite file this
-backend (`backend/src/shareLinks/store.ts`) is the sole owner of. share-server instead talks to a
-narrow Unix-socket RPC server (`backend/src/shareLinks/rpcServer.ts`) that reveals only one already-
+backend (`packages/backend/src/shareLinks/store.ts`) is the sole owner of. share-server instead talks to a
+narrow Unix-socket RPC server (`packages/backend/src/shareLinks/rpcServer.ts`) that reveals only one already-
 identified share at a time and never sends `password_hash` across the wire - a fully compromised
 share-server process still can't read another share's `root_path`, list the share table, or forge a
-password check. See `backend/src/shareLinks/` and `share-server/` for the full design.
+password check. See `packages/backend/src/shareLinks/` and `packages/share-server/` for the full design.
 
 Three access modes, replacing a plain allow-download/allow-upload boolean pair: `read-only`
 (browse/view/download, no writes), `upload-only` (blind drop-box - accepts new files, can't see
@@ -367,7 +367,7 @@ full API/root access the way an SSH key grant is, and a PATCH either narrows acc
 settings edit).
 
 The bearer `token` is retrievable for the life of the share, not shown once at creation and then
-discarded - it's encrypted at rest with AES-256-GCM (`backend/src/shareLinks/tokenCrypto.ts`,
+discarded - it's encrypted at rest with AES-256-GCM (`packages/backend/src/shareLinks/tokenCrypto.ts`,
 key auto-generated once at `config.shareTokenKeyPath`, 0600) rather than hashed one-way, alongside
 the pre-existing SHA-256 hash kept for fast RPC lookup. This is safe because the token's own
 entropy (192 bits, `randomBytes(24)`) is what resists guessing/fuzzing, not a hash's
@@ -397,10 +397,10 @@ share-server needs no server-side session store to validate it.
 |---|---|---|---|
 | GET | `/api/shares/:token` | - | `{ label, mode, requiresPassword }`. Auto-unlocks (sets the cookie) when the share has no password - there's no meaningful difference between "peek" and "unlock" in that case. `404` for an unknown/revoked/expired token. |
 | POST | `/api/shares/:token/unlock` | `{ password? }` | Rate-limited per (ip, token). Sets the unlock cookie on success. `401` on a wrong/missing password, `404` for an unknown/revoked/expired token - the two are deliberately indistinguishable from the response alone. |
-| GET | `/api/shares/:token/browse` | `?path=` | `read-only`/`editable` only - `404`s outright for `upload-only` (no listing surface at all, by design - not a `403`, which would confirm something's there). Requires the unlock cookie. Entries carry `viewable: true` for a small enough text file (readable/editable in-place under `editable`, read-only under `read-only`) and, independently, are matched client-side against `@nonraid/shared/media-kind`'s extension list to offer inline viewing via `GET .../view` below. |
+| GET | `/api/shares/:token/browse` | `?path=` | `read-only`/`editable` only - `404`s outright for `upload-only` (no listing surface at all, by design - not a `403`, which would confirm something's there). Requires the unlock cookie. Entries carry `viewable: true` for a small enough text file (readable/editable in-place under `editable`, read-only under `read-only`) and, independently, are matched client-side against `@aegis/shared/media-kind`'s extension list to offer inline viewing via `GET .../view` below. |
 | GET | `/api/shares/:token/download` | `?path=` | `read-only`/`editable` only. Single-file download - no folder-as-zip in v1. |
-| GET | `/api/shares/:token/view` | `?path=` | `read-only`/`editable` only. Same inline-view behavior as this backend's own `GET /browse/view` (`Content-Type` from `@nonraid/shared/media-kind`'s allowlist, `X-Content-Type-Options: nosniff`, `404` for anything not on it). |
-| GET | `/api/shares/:token/read` | `?path=` | `read-only`/`editable` only - viewing content is a read, no different in risk from `download` above; whether the viewer also lets you save is answered separately by `mode` on the frontend and enforced again by `write` below. Same `MAX_EDIT_BYTES`/binary-sniff rules as this backend's own `GET /browse/read` (shared via `@nonraid/shared/text-file-guard`), with the same media/PDF-extension exclusion `GET /browse` above has. |
+| GET | `/api/shares/:token/view` | `?path=` | `read-only`/`editable` only. Same inline-view behavior as this backend's own `GET /browse/view` (`Content-Type` from `@aegis/shared/media-kind`'s allowlist, `X-Content-Type-Options: nosniff`, `404` for anything not on it). |
+| GET | `/api/shares/:token/read` | `?path=` | `read-only`/`editable` only - viewing content is a read, no different in risk from `download` above; whether the viewer also lets you save is answered separately by `mode` on the frontend and enforced again by `write` below. Same `MAX_EDIT_BYTES`/binary-sniff rules as this backend's own `GET /browse/read` (shared via `@aegis/shared/text-file-guard`), with the same media/PDF-extension exclusion `GET /browse` above has. |
 | POST | `/api/shares/:token/write` | `{ path, content }` | `editable` only. No ownership chown afterward (unlike this backend's own `POST /browse/write`) - share-server runs unprivileged and can't chown to the array-data uid without root; the file keeps whatever owner it already had. |
 | POST | `/api/shares/:token/upload` | multipart `files`, `?path=` | `upload-only`/`editable` only. **NDJSON** progress. Cumulative quota is reserved atomically over the RPC socket before any bytes are written and trued-up once the real size is known; the per-file cap is enforced as a hard ceiling mid-stream by `ProgressDiskStorage`'s own byte counting (not a `Content-Length` pre-check - the whole multipart request's declared length includes MIME boundary overhead, so it doesn't equal any one file's real size). |
 
@@ -410,13 +410,13 @@ The public transport Share Links go out over - Cloudflare's edge terminates TLS 
 traffic to `share-server`'s loopback-only port. Disabled by default (`settings.cloudflared.enabled`)
 - `GET /cloudflared/status` still works either way. The tunnel token itself never lives in
 settings.json (it's a real bearer credential, equivalent in sensitivity to a trusted SSH key) - it's
-persisted to a 0600 systemd `EnvironmentFile` (`backend/src/cloudflared/tokenStore.ts`) that
+persisted to a 0600 systemd `EnvironmentFile` (`packages/backend/src/cloudflared/tokenStore.ts`) that
 `cloudflared-tunnel.service`'s own `ExecStart` also reads, so both sides always agree.
 
 | Method | Path | Body/Params | Response / Notes |
 |---|---|---|---|
 | GET | `/cloudflared/status` | - | `{ installed, version, running, hasToken, featureEnabled, publicUrl }`. `installed: false` (not an error) when the `cloudflared` binary isn't on PATH; `running` reflects `systemctl is-active cloudflared-tunnel`. |
-| PUT | `/cloudflared/enabled` | `{ enabled: boolean }` | Persists the toggle and best-effort starts/stops **both** `nonraid-share-server` and `cloudflared-tunnel` systemd units together - the tunnel is useless without share-server listening behind it, and share-server has no reason to run with no public transport in front of it. |
+| PUT | `/cloudflared/enabled` | `{ enabled: boolean }` | Persists the toggle and best-effort starts/stops **both** `aegis-share-server` and `cloudflared-tunnel` systemd units together - the tunnel is useless without share-server listening behind it, and share-server has no reason to run with no public transport in front of it. |
 | PUT | `/cloudflared/token` | `{ token: string }` | Step-up gated - the tunnel token is a real bearer credential for whatever ingress rule the Cloudflare dashboard has configured for it. Overwrites the saved token; the running tunnel picks it up on its next restart (toggling `enabled` off/on, or a plain `systemctl restart cloudflared-tunnel`). |
 | PUT | `/cloudflared/public-url` | `{ publicUrl: string }` | Not step-up gated - just a display preference (the tunnel's own Public Hostname, as configured in the Cloudflare dashboard) used to build each share link's actual shareable URL in the admin UI. Not otherwise used server-side. |
 
@@ -429,7 +429,7 @@ to rclone entirely through its own RC (remote control) daemon over HTTP - no loc
 definitions is persisted here; remotes are rclone's own source of truth (`config/listremotes` +
 `config/dump`), same "don't shadow an external source of truth" reasoning as Tailscale above. Sync
 jobs (the schedule/scope/retention around a remote) are this app's own concept and are persisted
-locally (`backend/src/rclone/syncJobStore.ts`).
+locally (`packages/backend/src/rclone/syncJobStore.ts`).
 
 | Method | Path | Body/Params | Response / Notes |
 |---|---|---|---|
@@ -520,7 +520,7 @@ Every token has a `scope`: `'full'` (default, behaves exactly like a session coo
 `'read-only'`. A read-only token gets `403` on any request whose method isn't `GET`/`HEAD`/
 `OPTIONS` - a blanket verb-based rule, not a per-route allowlist, so it's a close but not perfect
 match for "which routes actually mutate something" (see `ApiTokenScope`'s doc comment in
-`backend/src/auth/types.ts`).
+`packages/backend/src/auth/types.ts`).
 
 | Method | Path | Body/Params | Response / Notes |
 |---|---|---|---|

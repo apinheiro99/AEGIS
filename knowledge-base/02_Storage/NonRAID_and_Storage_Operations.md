@@ -32,4 +32,4 @@ Shares use mergerFS/bind and SMB/NFS exports; Btrfs RAID1 cache is independent o
 - Do not declare parity healthy by inference from the UI.
 
 ## Proof
-Implementation located in backend/src/nmd/, diskQueue/, parity/, cache/, shares/, emptyDisk/, fileMove/ and routes/array.ts. Real operation with hardware and fault tolerance requires specific validation.
+Implementation located in packages/backend/src/nmd/, diskQueue/, parity/, cache/, shares/, emptyDisk/, fileMove/ and routes/array.ts. Real operation with hardware and fault tolerance requires specific validation.

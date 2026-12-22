@@ -23,6 +23,7 @@ The Knowledge Base documents durable AEGIS architecture, storage behavior, deliv
 | API and persistence | [[01_Architecture/API_and_Persistence|API and Persistence]] |
 | NonRAID storage | [[02_Storage/NonRAID_and_Storage_Operations|NonRAID and Storage Operations]] |
 | Planned SnapRAID / iSCSI | [[02_Storage/Planned_SnapRAID_and_iSCSI|Planned SnapRAID and iSCSI]] |
+| Production requirements | [[03_Delivery/Production_Requirements|Production Requirements]] |
 | CI/CD and delivery | [[03_Delivery/CI_CD_Pipeline|CI/CD Pipeline]] |
 | Operations and recovery | [[03_Delivery/Operations_and_Recovery|Operations and Recovery]] |
 | Security boundaries | [[04_Security/Identity_Authentication_and_Boundaries|Identity, Authentication, and Boundaries]] |

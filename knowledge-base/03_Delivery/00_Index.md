@@ -20,6 +20,7 @@ rag:
 | 1.0.0 | 2026-12-20 | Initial inventory based on code and configuration; explicit validation limits. |
 
 ## Documents
+- [[Production_Requirements|Production Requirements]]
 - [[CI_CD_Pipeline]]
 - [[Operations_and_Recovery]]
 - [[Temporary_CI_Artifacts]]

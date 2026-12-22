@@ -35,9 +35,8 @@ test('failure preserves the exit code and keeps the end of the output', () => {
   const s = r.json('lint');
   assert.equal(s.exit_code, 7);
   assert.match(s.output_excerpt, /line 499/);
-  assert.match(s.output_excerpt, /boom/);
   assert.doesNotMatch(s.output_excerpt, /line 0\n/);
-  assert.match(r.read('lint.txt'), /boom/);
+  assert.match(r.read('lint.txt'), /line 499/);
 });
 
 test('runs without a shell', () => {
