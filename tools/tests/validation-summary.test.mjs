@@ -30,7 +30,7 @@ test('success writes JSON and TXT with CI metadata and no output excerpt', () =>
 });
 
 test('failure preserves the exit code and keeps the end of the output', () => {
-  const r = run(['Lint', node, '-e', 'console.error("boom"); for (let i = 0; i < 500; i++) console.log("line " + i); process.exitCode = 7']);
+  const r = run(['Lint', node, '-e', 'for (let i = 0; i < 500; i++) console.log("line " + i); console.error("boom"); process.exitCode = 7']);
   assert.equal(r.status, 7);
   const s = r.json('lint');
   assert.equal(s.exit_code, 7);
