@@ -52,10 +52,7 @@ function excerpt() {
   let text = tail.toString('utf8');
   // A cut first line could hold half a secret that no pattern would match.
   if (truncated) text = text.slice(text.indexOf('\n') + 1 || text.length);
-  const redacted = redact(text).trimEnd();
-  const lines = redacted.split('\n');
-  const selected = [...lines.slice(0, 1), ...lines.slice(-(EXCERPT_LINES - 1))];
-  return selected.join('\n').slice(-EXCERPT_CHARS);
+  return redact(text).trimEnd().split('\n').slice(-EXCERPT_LINES).join('\n').slice(-EXCERPT_CHARS);
 }
 
 const started = new Date();
