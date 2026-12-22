@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-SHA=${1:?commit SHA required}; DIR=${2:?artifact directory required}; HOST=${AEGIS_STAGING_HOST:?}; USER=${AEGIS_STAGING_USER:?}; KEY=${AEGIS_DEPLOY_KEY_FILE:?}
+SHA=${1:?commit SHA required}; DIR=${2:?artifact directory required}; HOST=${AEGIS_STAGING_HOST:?}; USER=${DEPLOY_USER:?}; KEY=${AEGIS_DEPLOY_KEY_FILE:?}
 NAME="aegis-$SHA"; TAR="$DIR/$NAME.tar.gz"; SUM="$DIR/$NAME.tar.gz.sha256"; MAN="$DIR/$NAME.manifest.json"
 for f in "$TAR" "$SUM" "$MAN"; do test -f "$f" || { echo "missing artifact: $f" >&2; exit 1; }; done
 ssh_opts=(-i "$KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
