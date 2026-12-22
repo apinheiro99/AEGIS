@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ ${EUID:-$(id -u)} -eq 0 ]] || { echo "must run as root" >&2; exit 1; }
-BASE=$(getent passwd "${SUDO_USER:?run through sudo}" | cut -d: -f6)/aegis-staging
+BASE=/opt/aegis-staging
+STATE=/projects/aegis-private/state
 [[ -L "$BASE/current" ]] || { echo "missing staging current symlink" >&2; exit 1; }
 # Validate all fixture disks before modifying storage.
 for disk in /dev/sdb /dev/sdc /dev/sdd /dev/sde /dev/sdf /dev/sdg; do
@@ -19,6 +20,9 @@ for disk in /dev/sdb /dev/sdc /dev/sdd /dev/sde /dev/sdf /dev/sdg; do
   wipefs -a "$disk" >/dev/null
 done
 modprobe nonraid >/dev/null 2>&1 || modprobe md_nonraid
+# A fresh application state for each run; the admin account (auth.json) stays.
+systemctl stop aegis-staging.service
+rm -rf "$STATE/data"
 systemctl restart aegis-staging.service
 for _ in $(seq 1 30); do
   if "$BASE/current/runtime/node" -e "fetch(\"http://127.0.0.1:8080/api/health\").then(r=>r.json()).then(x=>process.exit(x.ok===true?0:1)).catch(()=>process.exit(1))"; then exit 0; fi
