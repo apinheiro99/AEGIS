@@ -1,5 +1,5 @@
 ---
-title: "Storage — Índice"
+title: "Storage — Index"
 version: 1.0.0
 updated: "2026-12-20"
 status: active
@@ -11,16 +11,16 @@ rag:
   index: true
 ---
 
-# Storage — Índice
+# Storage — Index
 
-## Histórico de versões
+## Version History
 
-| Versão | Data | Mudança |
+| Version | Date | Change |
 |---|---|---|
-| 1.0.0 | 2026-12-20 | Inventário inicial baseado em código e configuração; limites de validação explícitos. |
+| 1.0.0 | 2026-12-20 | Initial inventory based on code and configuration; explicit validation limits. |
 
-## Documentos
-- [[NonRAID_e_Operacoes]]
-- [[SnapRAID_e_iSCSI_Planejados]]
+## Documents
+- [[NonRAID_and_Storage_Operations]]
+- [[Planned_SnapRAID_and_iSCSI]]
 
-Voltar: [[../index|Índice geral]].
+Back: [[../index|General Index]].
