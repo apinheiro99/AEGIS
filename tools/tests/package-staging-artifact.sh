@@ -2,6 +2,7 @@
 set -euo pipefail
 ROOT=$(mktemp -d); trap "rm -rf \"$ROOT\"" EXIT
 mkdir -p "$ROOT/repo"/{dist,packages/backend/dist,packages/backend/node_modules,packages/shared/dist,packages/cli/dist,packages/share-server/dist,packages/share-server/node_modules,packages/public-share/dist}
+mkdir -p "$ROOT/repo/tools/systemd" "$ROOT/repo/tools/config"; touch "$ROOT/repo/tools/install-webui.sh"
 printf frontend > "$ROOT/repo/dist/index.html"
 printf backend > "$ROOT/repo/packages/backend/dist/index.js"
 printf shared > "$ROOT/repo/packages/shared/dist/index.js"

@@ -2,24 +2,36 @@
 # Runs the installer against a fake root with stubbed systemctl/curl.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd); t=$(mktemp -d); trap 'rm -rf "${t:?}"' EXIT
-sha=$(printf 'a%.0s' {1..40})
-mkdir -p "$t/bin" "$t/pkg/runtime" "$t/pkg/backend/dist" "$t/pkg/frontend-dist" "$t/in"
+one=$(printf 'a%.0s' {1..40}); two=$(printf 'b%.0s' {1..40}); three=$(printf 'c%.0s' {1..40})
+r=$t/root; mkdir -p "$t/bin" "$t/in" "$r"
 printf '#!/bin/sh\nexit 0\n' > "$t/bin/systemctl"
-printf '#!/bin/sh\n[ -e "$AEGIS_ROOT/opt/aegis/current.sha" ] && [ -n "$FAIL_NEW" ] && exit 1\necho "{\\"ok\\":true}"\n' > "$t/bin/curl"
+printf '#!/bin/sh\ngrep -q "$FAIL_SHA" "$AEGIS_ROOT/opt/aegis/current.sha" && exit 1\necho "{\\"ok\\":true}"\n' > "$t/bin/curl"
 chmod +x "$t/bin/"*
-touch "$t/pkg/runtime/node" "$t/pkg/backend/dist/index.js" "$t/pkg/frontend-dist/index.html"
-tar -C "$t/pkg" -czf "$t/in/aegis-$sha.tar.gz" .
-(cd "$t/in" && sha256sum "aegis-$sha.tar.gz" > "aegis-$sha.tar.gz.sha256")
-run() { PATH="$t/bin:$PATH" AEGIS_ROOT=$t/root$1 FAIL_NEW=$2 AEGIS_HEALTH_TRIES=1 bash "$here/ci/aegis-install-release.sh" "$sha" "$t/in" >/dev/null 2>&1; }
-old() { mkdir -p "$t/root$1/var/lib/nonraid-webui/data"; echo keep > "$t/root$1/var/lib/nonraid-webui/data/settings.json"; }
+for sha in $one $two $three; do
+  p=$t/pkg-$sha; mkdir -p "$p/runtime" "$p/backend/dist" "$p/frontend-dist" "$p/tools"
+  touch "$p/runtime/node" "$p/backend/dist/index.js" "$p/frontend-dist/index.html"
+  # Stands for the host setup: records the call and leaves the array service behind.
+  printf 'echo "$@" >> "%s/provisioned"; mkdir -p "%s/etc/systemd/system"; touch "%s/etc/systemd/system/nonraid.service"\n' "$t" "$r" "$r" > "$p/tools/install-webui.sh"
+  tar -C "$p" -czf "$t/in/aegis-$sha.tar.gz" .
+  (cd "$t/in" && sha256sum "aegis-$sha.tar.gz" > "aegis-$sha.tar.gz.sha256")
+done
+run() { PATH="$t/bin:$PATH" AEGIS_ROOT=$r FAIL_SHA=${FAIL_SHA:-none} AEGIS_HEALTH_TRIES=1 bash "$here/ci/install-release.sh" "$@" >/dev/null 2>&1; }
+now() { cat "$r/opt/aegis/current.sha"; }
 
-old ok; run ok ''
-grep -q keep "$t/rootok/projects/aegis-private/state/data/settings.json"
-test -e "$t/rootok/var/lib/nonraid-webui/data/settings.json" && test -e "$t/rootok/projects/aegis-private/state/.migrated"
-echo "ok   first run copies the old state and keeps the original"
-echo new > "$t/rootok/projects/aegis-private/state/data/settings.json"; run ok ''
-grep -q new "$t/rootok/projects/aegis-private/state/data/settings.json"
-echo "ok   later runs never overwrite the state"
-old bad; if run bad 1; then echo "unhealthy release accepted"; exit 1; fi
-test ! -e "$t/rootbad/opt/aegis" && test ! -e "$t/rootbad/projects/aegis-private/state/.migrated"
-echo "ok   failed health rolls back"
+mkdir -p "$r/projects/aegis-private/host/etc/default"; echo saved > "$r/projects/aegis-private/host/etc/default/nonraid"
+run deploy $one "$t/in"
+grep -q install_nonraid_driver "$t/provisioned"; grep -q saved "$r/etc/default/nonraid"
+echo "ok   empty host is set up and gets its saved files back"
+echo keep > "$r/projects/aegis-private/state/data/settings.json"; echo changed > "$r/etc/default/nonraid"
+run deploy $two "$t/in" v2026.12.000002
+[ "$(wc -l < "$t/provisioned")" = 1 ]; grep -q changed "$r/projects/aegis-private/host/etc/default/nonraid"
+grep -q keep "$r/projects/aegis-private/state/data/settings.json"
+tar -tzf "$r/projects/aegis-private/backup/state.tar.gz" | grep -q 'state/data/settings.json'
+[ "$(now)" = $two ]; [ "$(cat "$r/opt/aegis/release")" = v2026.12.000002 ]
+echo "ok   update keeps the data, backs it up and refreshes the host copy"
+if FAIL_SHA=$three run deploy $three "$t/in"; then echo "unhealthy release accepted"; exit 1; fi
+[ "$(now)" = $two ]
+echo "ok   failed health goes back to the previous version"
+run deploy $three "$t/in"; run rollback
+[ "$(now)" = $two ]; [ "$(cat "$r/opt/aegis.previous/current.sha")" = $three ]
+echo "ok   rollback returns to the previous version and keeps only two"

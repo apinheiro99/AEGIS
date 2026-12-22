@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import cors from 'cors';
 import express from 'express';
 import { existsSync } from 'node:fs';
@@ -258,8 +259,17 @@ async function main() {
   app.use(cors({ origin: config.corsOrigin, credentials: true }));
   app.use(express.json());
 
+  // Written next to the installed application by the installer; absent in development.
+  const installed = (file: string): string => {
+    try {
+      return readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').trim();
+    } catch {
+      return '';
+    }
+  };
+  const running = { commit: installed('current.sha'), release: installed('release') };
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true });
+    res.json({ ok: true, ...running });
   });
 
   // Auth routes handle their own access rules (setup/login/status/logout are

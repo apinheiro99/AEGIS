@@ -15,6 +15,6 @@ export default {
     before_script: ["npm ci --cache .npm --prefer-offline --no-audit --no-fund"],
   },
   groups: {
-    unit: { list, command: (file) => ({ cmd: process.execPath, args: [vitest, "run", file] }), job: {} },
+    unit: { list, command: (file) => ({ cmd: process.execPath, args: [vitest, "run", file, "--reporter=default", "--reporter=junit", `--outputFile.junit=ci-summary/${file.replace(/[\\/]+/g, "_")}.xml`] }), job: {} },
   },
 };

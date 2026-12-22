@@ -38,7 +38,7 @@ The installer is idempotent for normal re-execution and builds/stages the applic
 AEGIS performs destructive storage operations and must be validated on disposable devices before production promotion. Production data requires independent backups. Kernel/driver, block-device, filesystem, Samba/NFS, Docker/LXC and public-sharing behavior remain dependent on the actual host environment.
 
 ## Sources
-`tools/install-webui.sh`, `tools/systemd/aegis.service`, `tools/systemd/aegis-share-server.service`, `tools/ci/aegis-install-release.sh`, [[Operations_and_Recovery|Operations and Recovery]], [[CI_CD_Pipeline|CI/CD Pipeline]].
+`tools/install-webui.sh`, `tools/systemd/aegis.service`, `tools/systemd/aegis-share-server.service`, `tools/ci/install-release.sh`, [[Operations_and_Recovery|Operations and Recovery]], [[CI_CD_Pipeline|CI/CD Pipeline]].
 
 ## Version history
 | Version | Date | Change |

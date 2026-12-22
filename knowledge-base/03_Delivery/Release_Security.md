@@ -25,8 +25,8 @@ The .gitlab-ci.yml defines branch validation, packaging and staging deploy on ma
 ## Code observations
 - public-surface.mjs analyzes tracked files and reports category/location without printing the found value.
 - publish-github.sh uses a plain (fast-forward only) push to remote main.
-- deploy-prod.sh delivers artifacts via SSH and executes a privileged remote installer.
-- deploy-staging.sh and E2E depend on staging credentials and prepared hosts.
+- deploy.sh delivers artifacts via SSH and executes a privileged remote installer.
+- deploy.sh and E2E depend on staging credentials and prepared hosts.
 - reuse-validation.sh requires an identical tree and a successful previous pipeline to reuse validation; otherwise, it runs gates.
 
 ## Limits and risks

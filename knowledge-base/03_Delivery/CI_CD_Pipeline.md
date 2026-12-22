@@ -37,9 +37,9 @@ GitHub publishing is conditional (PUBLISH_GITHUB=true); production deployment re
 - `tools/ci/test-split.mjs` (the same in every project) splits the tests by LPT; `tools/ci/test-config.mjs` lists this project's tests.
 - `tools/ci/reuse-validation.sh`: reuses only a successful previous push pipeline with an identical tree; failure closes and runs validation.
 - `tools/ci/validation-summary.mjs`: evidence per gate.
-- `tools/ci/package-staging-artifact.sh`, `deploy-staging.sh`, `e2e-staging.mjs`: staging package and validation.
+- `tools/ci/package-staging-artifact.sh`, `deploy.sh`, `e2e-staging.mjs`: staging package and validation.
 - `tools/ci/release-tag.sh`: tag `vYYYY.MM.NNNNNN`.
-- `tools/ci/publish-github.sh`: controlled publishing; `deploy-prod.sh` and `aegis-install-release.sh`: promotion and installation.
+- `tools/ci/publish-github.sh`: controlled publishing; `deploy.sh` and `install-release.sh`: promotion and installation.
 - `tools/ci/public-surface.mjs`: lock to prevent improper file exposure.
 
 ## Historical Evidence
