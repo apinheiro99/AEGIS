@@ -710,7 +710,7 @@ build_frontend() {
 }
 
 build_cli() {
-  log "Building the nwctl CLI"
+  log "Building the aegisctl CLI"
   (cd "$CLI_DIR" && npm ci && npm run build)
 }
 
@@ -734,7 +734,8 @@ build_public_share_frontend() {
 # node's module resolution needs those to stay right where npm put them. dist/index.js already has
 # its own #!/usr/bin/env node shebang and is chmod +x'd by cli's own build script.
 install_cli() {
-  log "Installing the nwctl CLI to /usr/local/bin/nwctl"
+  log "Installing the aegisctl CLI with nwctl compatibility alias"
+  ln -sf "$CLI_DIR/dist/index.js" /usr/local/bin/aegisctl
   ln -sf "$CLI_DIR/dist/index.js" /usr/local/bin/nwctl
   # This CLI used to be called nonraid-tool - drop the old symlink on an upgrade rather than
   # leaving a stale, identically-functional binary sitting under its pre-rename name forever.

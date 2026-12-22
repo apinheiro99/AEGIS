@@ -3,8 +3,9 @@
   "private": true,
   "version": "0.1.1",
   "type": "module",
-  "description": "Command-line client for nonraid-webui's REST API - plain CLI by default, `nwctl tui` for an interactive Ink-based dashboard.",
+  "description": "Command-line client for AEGIS's REST API - plain CLI by default, `aegisctl tui` for an interactive Ink-based dashboard.",
   "bin": {
+    "aegisctl": "dist/index.js",
     "nwctl": "dist/index.js"
   },
   "engines": {

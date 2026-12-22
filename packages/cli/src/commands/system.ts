@@ -64,7 +64,7 @@ export function registerSystemCommand(program: Command): void {
 
   system
     .command('set-timezone <timezone>')
-    .description('set the host timezone (IANA name) - restarts nonraid-webui to pick it up')
+    .description('set the host timezone (IANA name) - restarts AEGIS to pick it up')
     .action(
       runAction(async (timezone: string) => {
         const client = await resolveClient();
@@ -97,7 +97,7 @@ export function registerSystemCommand(program: Command): void {
 
   system
     .command('restart-services')
-    .description('restart SMB/NFS, reload the driver, then self-restart nonraid-webui')
+    .description('restart SMB/NFS, reload the driver, then self-restart AEGIS')
     .option('--restart-docker', 'also restart Docker')
     .action(
       runAction(async (opts: { restartDocker?: boolean }) => {

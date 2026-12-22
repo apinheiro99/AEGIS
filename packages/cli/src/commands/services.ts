@@ -46,7 +46,7 @@ export function registerServiceCommand(program: Command): void {
 
   service
     .command('restart <id>')
-    .description("restart a service (id 'webui' self-restarts nonraid-webui)")
+    .description("restart a service (id 'webui' self-restarts AEGIS)")
     .action(
       runAction(async (id: string) => {
         const client = await resolveClient();

@@ -1,6 +1,6 @@
 // Local CLI credential store - one JSON file, one admin-per-box the same way backend/src/auth's
 // auth.json is one-admin-per-box. No write queue/atomic rename here (unlike auth/store.ts): this
-// file is only ever touched by one interactive `nwctl login`/`logout` invocation at a time,
+// file is only ever touched by one interactive `aegisctl login`/`logout` invocation at a time,
 // never under concurrent request load the way the server's store is.
 import { mkdir, readFile, writeFile, rm, rmdir } from 'node:fs/promises';
 import os from 'node:os';
@@ -14,8 +14,10 @@ export interface CliConfig {
   insecure?: boolean; // skip TLS certificate verification - for a self-signed cert host, see api/client.ts
 }
 
-const CONFIG_DIR = path.join(os.homedir(), '.config', 'nwctl');
+const CONFIG_DIR = path.join(os.homedir(), '.config', 'aegisctl');
 const CONFIG_PATH = path.join(CONFIG_DIR, 'config.json');
+const NWCTL_CONFIG_DIR = path.join(os.homedir(), '.config', 'nwctl');
+const NWCTL_CONFIG_PATH = path.join(NWCTL_CONFIG_DIR, 'config.json');
 
 // Pre-rename location (this CLI used to be called nonraid-tool) - loadConfig() migrates a config
 // found here forward on first run under the new name, so upgrading doesn't silently log anyone
@@ -35,7 +37,19 @@ export async function loadConfig(): Promise<CliConfig | null> {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
   }
 
-  // Nothing at the new path yet - check the pre-rename one before giving up.
+  // Migrate the immediately previous nwctl location first.
+  try {
+    const raw = await readFile(NWCTL_CONFIG_PATH, 'utf8');
+    const config = JSON.parse(raw) as CliConfig;
+    await saveConfig(config);
+    await rm(NWCTL_CONFIG_PATH, { force: true });
+    await rmdir(NWCTL_CONFIG_DIR).catch(() => {});
+    return config;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+  }
+
+  // Nothing at either current location - check the oldest pre-rename one.
   let raw: string;
   try {
     raw = await readFile(OLD_CONFIG_PATH, 'utf8');
