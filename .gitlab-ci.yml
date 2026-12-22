@@ -171,6 +171,7 @@ default:
   resource_group: aegis-staging
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "work/aegis-migration"'
   before_script:
     - mkdir -p ~/.ssh
     - echo "$AEGIS_DEPLOY_SSH_KEY_B64" | base64 -d > ~/.ssh/aegis-staging
@@ -190,6 +191,7 @@ default:
   resource_group: aegis-staging
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "work/aegis-migration"'
   before_script:
     - mkdir -p ~/.ssh
     - echo "$AEGIS_DEPLOY_SSH_KEY_B64" | base64 -d > ~/.ssh/aegis-staging
