@@ -54,7 +54,7 @@ export class ShareLinkRpcServer {
   /**
    * Binds the Unix socket and locks its permissions - and its parent directory's - down to root +
    * the share-server group only. The directory chown matters just as much as the socket's own:
-   * tools/systemd/aegis.service's RuntimeDirectory=nonraid-webui directive creates
+   * tools/systemd/aegis.service's RuntimeDirectory=AEGIS directive creates
    * /run/aegis owned root:root (this unit has no Group= override, it runs as root) with
    * mode 0750 - a root:root 0750 directory has no execute bit for anyone outside the root group,
    * so the nonraid-share user couldn't even traverse into it to reach a perfectly-permissioned

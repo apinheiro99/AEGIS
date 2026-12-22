@@ -56,7 +56,7 @@ function runInstallScript(steps: string[]): Promise<ApplyResult> {
 }
 
 // Deliberately excludes restart_webui/start_services (and the update_backend/update_frontend
-// shortcuts, which end by calling those) - a `systemctl restart nonraid-webui` issued by a child
+// shortcuts, which end by calling those) - a `systemctl restart AEGIS` issued by a child
 // of this very unit's own process is exactly the shape the rest of this codebase avoids (see
 // routes/update.ts's own comment on why applyWebuiUpdate()'s caller does the restart itself
 // instead, the same way routes/system.ts's restart-services route does). This only builds and
@@ -71,7 +71,7 @@ function runInstallScript(steps: string[]): Promise<ApplyResult> {
 // fix hasn't landed there yet, re-running this does nothing until it has.
 //
 // build_cli/install_cli are here for the same reason - a release that changes the CLI (e.g. to
-// match a backend API change) should refresh the already-installed `nwctl` binary too, not
+// match a backend API change) should refresh the already-installed `aegisctl` binary too, not
 // leave it silently stale until someone happens to run a fresh install.
 export function applyWebuiUpdate(): Promise<ApplyResult> {
   return runInstallScriptGroups([

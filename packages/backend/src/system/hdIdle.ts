@@ -85,7 +85,7 @@ export async function applySpinDownTimeout(nmd: NmdClient, minutes: number): Pro
   // environment either way) and exits immediately when it's false, which under this unit's
   // Restart=always just burns through systemd's start-limit-burst and lands on 'start-limit-hit'.
   const contents =
-    `# Managed by nonraid-webui - regenerated on every settings save, array start, and backend\n` +
+    `# Managed by AEGIS - regenerated on every settings save, array start, and backend\n` +
     `# boot (see backend/src/system/hdIdle.ts). Don't edit by hand, it won't survive the next one.\n` +
     `START_HD_IDLE=true\n` +
     `HD_IDLE_OPTS="-i 0 ${entries.join(' ')}"\n`;

@@ -59,7 +59,7 @@ export class ShareService {
    * share alone if it's already mounted, instead of unconditionally tearing it down and rebuilding
    * it via mountShare()'s own "idempotent" unmount-then-remount. A mergerfs mount is an independent
    * process, not a child of this one - it survives this backend's own process exiting or restarting
-   * on its own (a plain `systemctl restart nonraid-webui`, an update, Restart=on-failure after a
+   * on its own (a plain `systemctl restart AEGIS`, an update, Restart=on-failure after a
    * crash) *unless* something actually unmounts it, which the shutdown hook now only does for a
    * real host shutdown (see shutdownHook.ts's own doc comment on why it used to do this on every
    * restart). So at a plain startup, "already mounted" means exactly "the array/disks under it

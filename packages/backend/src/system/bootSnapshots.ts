@@ -204,7 +204,7 @@ async function regenerateGrubMenu(mnt: string): Promise<number> {
     .sort()
     .reverse();
   const lines: string[] = [
-    "# Managed by nonraid-webui (system/bootSnapshots.ts) - regenerated whenever a boot snapshot",
+    "# Managed by AEGIS (system/bootSnapshots.ts) - regenerated whenever a boot snapshot",
     "# is created or deleted from the UI, don't hand-edit.",
     `submenu '${SUBMENU_TITLE}' {`,
   ];

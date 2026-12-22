@@ -28,7 +28,7 @@ const SYSTEM_STATE_CHECK_TIMEOUT_MS = 3_000;
  *
  * Deliberately does NOT call nmd.stopArray() itself - nonraid.service's ExecStop already does
  * that right after this process exits; duplicating it here would just race the real one for no
- * benefit. Logs to the console (journalctl -u nonraid-webui), not the activity store - there's no
+ * benefit. Logs to the console (journalctl -u AEGIS), not the activity store - there's no
  * one left watching the in-app activity feed by the time this runs, and a store write isn't
  * guaranteed to land before the process exits.
  *
@@ -37,7 +37,7 @@ const SYSTEM_STATE_CHECK_TIMEOUT_MS = 3_000;
  * how unmountAll() resolves.
  *
  * Only actually unmounts anything when isHostShuttingDown() below confirms the whole host is going
- * down - see its own doc comment for why a plain `systemctl restart nonraid-webui` (which sends
+ * down - see its own doc comment for why a plain `systemctl restart AEGIS` (which sends
  * this process the exact same SIGTERM) must NOT trigger this. Confirmed live: every routine restart
  * (an update, a settings change that self-restarts, Restart=on-failure after a crash) was tearing
  * down and rebuilding every multi-disk share's mergerfs mount for no reason - closeSmbClients()
@@ -93,7 +93,7 @@ export function installShutdownHook(deps: { shares: ShareService }): void {
 
 /**
  * True only when the whole host is actually going down (reboot/poweroff/halt), not just this one
- * unit being restarted - `systemctl restart nonraid-webui` sends this process the exact same
+ * unit being restarted - `systemctl restart AEGIS` sends this process the exact same
  * SIGTERM a real shutdown does, so the signal alone can't tell the two apart. `systemctl
  * is-system-running` reports "stopping" once systemd itself has started tearing the whole system
  * down (shutdown.target pulled in), and something else ("running", "degraded", ...) the rest of the

@@ -5,7 +5,7 @@ export type LogSourceId = 'webui' | 'kernel' | 'nfs' | 'smb' | 'ssh' | 'docker' 
 export interface LogSourceDef {
   id: LogSourceId;
   label: string;
-  /** journalctl selector args, e.g. ['-u', 'nonraid-webui'] or ['-k'] for the kernel ring buffer. */
+  /** journalctl selector args, e.g. ['-u', 'AEGIS'] or ['-k'] for the kernel ring buffer. */
   args: string[];
 }
 

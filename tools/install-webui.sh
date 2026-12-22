@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Sets up a fresh Debian 12/13 or Ubuntu 24.04 host to run nonraid-webui end to end: system
+# Sets up a fresh Debian 12/13 or Ubuntu 24.04 host to run AEGIS end to end: system
 # package dependencies, the NonRAID kernel driver + nmdctl (built from source, see
-# NONRAID_REPO_URL below), nonraid-webui itself, and starts every service involved. Safe to
+# NONRAID_REPO_URL below), AEGIS itself, and starts every service involved. Safe to
 # re-run for updates afterward: apt-get install skips already-installed packages, the driver step
 # always re-pulls and rebuilds from bare upstream's main branch tip (no version tags exist there -
 # see its own comment below for why this can't just skip-if-already-built like mergerfs/Node below
@@ -9,7 +9,7 @@
 # and it always ends with `systemctl restart` so first-install and every later update take the same
 # code path.
 #
-# Run from inside a nonraid-webui checkout, as root:
+# Run from inside a AEGIS checkout, as root:
 #   sudo tools/install-webui.sh
 #
 # To re-run just one part instead of the whole thing (e.g. iterating on the backend build without
@@ -29,10 +29,10 @@ INSTALL_ROOT=/opt/aegis
 NODE_BIN=/usr/bin/node
 MERGERFS_MIN="2.42.0"
 # The kernel minor line (major.minor, e.g. "6.12") this install targets - see pin_kernel_minor()
-# below for what this actually does. Bump this deliberately, in its own nonraid-webui commit/
+# below for what this actually does. Bump this deliberately, in its own AEGIS commit/
 # release, only once build_nonraid_driver() is confirmed to build clean against the new minor.
 # Existing installs pick up a bumped value the same way they pick up any other install-webui.sh
-# change - via Settings -> Update's "NonRAID WebUI" component, which re-runs pin_kernel_minor as
+# change - via Settings -> Update's "AEGIS" component, which re-runs pin_kernel_minor as
 # part of applying that update (see backend/src/update/apply.ts's applyWebuiUpdate).
 KERNEL_TARGET_MINOR="6.12"
 NONRAID_REPO_URL="https://github.com/qvr/nonraid.git"
@@ -55,7 +55,7 @@ PUBLIC_SHARE_DIR="$REPO_ROOT/packages/public-share"
 # has zero filesystem access to share_link.db, the admin backend's sole responsibility - see
 # backend/src/shareLinks/store.ts). Reserved for the admin backend's own state under this feature,
 # should anything ever need it beyond share_link.db itself (which lives under the existing
-# StateDirectory=nonraid-webui, /var/lib/nonraid-webui, same as everything else the backend owns).
+# StateDirectory=AEGIS, /var/lib/AEGIS, same as everything else the backend owns).
 SHARE_LINKS_STATE_DIR=/var/lib/aegis/share-links
 SHARE_SERVER_ENV_FILE=/etc/default/aegis-share-server
 CLOUDFLARED_TOKEN_ENV_FILE=/etc/default/aegis-cloudflared
@@ -177,7 +177,7 @@ snapshot_before_update() {
     | awk '{print $NF}' | grep -E "^@snapshots/(pre-update|manual)-" | sort -r)
   tmp_cfg="$(mktemp)"
   {
-    echo "# Managed by nonraid-webui (snapshot_before_update / system/bootSnapshots.ts) - regenerated on every update or UI-triggered snapshot change, don't hand-edit."
+    echo "# Managed by AEGIS (snapshot_before_update / system/bootSnapshots.ts) - regenerated on every update or UI-triggered snapshot change, don't hand-edit."
     echo "submenu 'NonRAID rescue snapshots' {"
     for snap in "${retained[@]}"; do
       snap_kver="$(basename "$(ls "$NONRAID_SNAPSHOT_TOPVOL_MNT/$snap"/boot/vmlinuz-* 2>/dev/null | head -1)" | sed 's/^vmlinuz-//')"
@@ -204,7 +204,7 @@ EOF
   log "Registered ${#retained[@]} rescue snapshot(s) in /boot/grub/custom.cfg (no update-grub needed)"
 }
 
-# nonraid-webui itself runs as root (see nonraid-webui.service — no User= override), the same way
+# AEGIS itself runs as root (see AEGIS.service — no User= override), the same way
 # other single-appliance array OS designs work, so there's no separate service account to provision
 # here. What still needs a fixed identity is array/pool/cache data ownership: this app chowns and
 # sets a default ACL for $ARRAY_DATA_USER:$ARRAY_DATA_GROUP on that data (see
@@ -285,7 +285,7 @@ install_system_packages() {
   apt-get update -qq
 
   log "Installing system dependencies"
-  # Everything nonraid-webui's own features shell out to at runtime — see ../REQUIREMENTS.md (this
+  # Everything AEGIS's own features shell out to at runtime — see ../REQUIREMENTS.md (this
   # script runs from tools/) for the authoritative list and why each one's needed — plus git/dkms/
   # build-essential, needed only by this script itself to build the NonRAID kernel driver from
   # source below (linux-headers-amd64 further down this same list is the other half of that: DKMS
@@ -336,13 +336,13 @@ install_system_packages() {
 # minor *line*, not one specific version.
 #
 # A deliberate minor-version bump only ever happens by raising KERNEL_TARGET_MINOR itself, in its
-# own nonraid-webui release - see that constant's own comment for why. This function just applies
+# own AEGIS release - see that constant's own comment for why. This function just applies
 # whatever it's currently set to.
 #
 # Debian-specific (linux-image-amd64/linux-headers-amd64 are Debian's own kernel meta-package
 # names - Ubuntu's are different, e.g. linux-image-generic) - skips with a clear log line rather
 # than guessing at unverified naming on any other distro. Safe to re-run: this is exactly what
-# Settings -> Update's "NonRAID WebUI" component re-runs to pick up a bumped KERNEL_TARGET_MINOR.
+# Settings -> Update's "AEGIS" component re-runs to pick up a bumped KERNEL_TARGET_MINOR.
 pin_kernel_minor() {
   if ! apt-cache show linux-image-amd64 >/dev/null 2>&1; then
     log "linux-image-amd64 not available (not Debian's kernel meta-package naming) - skipping kernel version pin."
@@ -351,7 +351,7 @@ pin_kernel_minor() {
 
   log "Pinning kernel packages to the ${KERNEL_TARGET_MINOR}.x line"
   cat > /etc/apt/preferences.d/nonraid-kernel-pin <<EOF
-# Managed by nonraid-webui's install-webui.sh - regenerated on every install/update run. Do not
+# Managed by AEGIS's install-webui.sh - regenerated on every install/update run. Do not
 # hand-edit; changes here get overwritten. See pin_kernel_minor() in tools/install-webui.sh.
 Package: linux-image-amd64 linux-image-*-amd64 linux-headers-amd64 linux-headers-*-amd64 linux-headers-*-common
 Pin: version ${KERNEL_TARGET_MINOR}.*
@@ -371,7 +371,7 @@ EOF
 # enabled by default - this app has no printer-sharing feature and no per-Unix-user
 # home-directory concept, so those just show up as unexplained noise ("nobody", "print$") in
 # network-browse tools alongside the shares actually configured through the app. Replace it with
-# nonraid-webui's own minimal smb.conf instead - same managed-shares markers
+# AEGIS's own minimal smb.conf instead - same managed-shares markers
 # (backend/src/shares/applier/realApplier.ts), just without the unused stock sections above them.
 # If a smb.conf from a previous install already has shares written into those markers, preserve
 # that block rather than blowing it away - only the static [global] section actually needs
@@ -380,9 +380,9 @@ install_smb_conf() {
   log "Installing smb.conf"
   local smb_conf=/etc/samba/smb.conf
   local smb_template="$REPO_ROOT/tools/config/smb.conf"
-  # One-time backup of whatever was there before nonraid-webui ever touched this file (normally
+  # One-time backup of whatever was there before AEGIS ever touched this file (normally
   # samba's own stock sample) - never overwritten on later reinstalls/upgrades, so it stays the
-  # actual original rather than a snapshot of nonraid-webui's own previous template.
+  # actual original rather than a snapshot of AEGIS's own previous template.
   if [ -f "$smb_conf" ] && [ ! -f "$smb_conf.orig" ]; then
     cp "$smb_conf" "$smb_conf.orig"
   fi
@@ -557,7 +557,7 @@ ensure_node() {
 }
 
 # Versioning convention for this component: qvr/nonraid is bare upstream with no version tags at
-# all, so track main's tip commit directly instead (nonraid-webui itself keeps the tag convention -
+# all, so track main's tip commit directly instead (AEGIS itself keeps the tag convention -
 # see backend/src/update/service.ts's top comment).
 fetch_nonraid_source() {
   log "Fetching NonRAID from $NONRAID_REPO_URL (main branch tip)"
@@ -601,7 +601,7 @@ build_nonraid_driver() {
   cp -r "$NONRAID_SRC_DIR/md_nonraid" "$NONRAID_SRC_DIR/raid6" "$NONRAID_SRC_DIR/dkms.conf" "$NONRAID_SRC_DIR/Makefile" "$dkms_src_dir/"
   dkms install "nonraid-dkms/$nonraid_version" -k "$kversion"
 
-  # Stamped only now, after `dkms install` has actually succeeded, so nonraid-webui's update-check
+  # Stamped only now, after `dkms install` has actually succeeded, so AEGIS's update-check
   # UI never claims a commit is installed when the build that would install it failed partway.
   local installed_commit
   installed_commit="$(git -C "$NONRAID_SRC_DIR" rev-parse HEAD)"
@@ -734,9 +734,9 @@ build_public_share_frontend() {
 # node's module resolution needs those to stay right where npm put them. dist/index.js already has
 # its own #!/usr/bin/env node shebang and is chmod +x'd by cli's own build script.
 install_cli() {
-  log "Installing the aegisctl CLI with nwctl compatibility alias"
+  log "Installing the aegisctl CLI with aegisctl compatibility alias"
   ln -sf "$CLI_DIR/dist/index.js" /usr/local/bin/aegisctl
-  ln -sf "$CLI_DIR/dist/index.js" /usr/local/bin/nwctl
+  ln -sf "$CLI_DIR/dist/index.js" /usr/local/bin/aegisctl
   # This CLI used to be called nonraid-tool - drop the old symlink on an upgrade rather than
   # leaving a stale, identically-functional binary sitting under its pre-rename name forever.
   # config.ts's own loadConfig() separately migrates an existing ~/.config/nonraid-tool/
@@ -1035,7 +1035,7 @@ start_system_services() {
   # as the nonraid.service line above, explicit rather than relying on package-manager defaults that
   # could vary. Also re-triggers avahi-daemon to pick up the service file just installed above if it
   # was already running from a previous install. mergerfs and lxc/lxc-templates have no persistent
-  # daemon of their own to start (mergerfs is mounted per-share on demand by nonraid-webui itself;
+  # daemon of their own to start (mergerfs is mounted per-share on demand by AEGIS itself;
   # lxc containers are started individually via the LXC tab, not a single system-wide service).
   systemctl enable --now smbd nmbd nfs-kernel-server docker avahi-daemon
   systemctl reload-or-restart avahi-daemon
@@ -1048,26 +1048,26 @@ start_system_services() {
 }
 
 restart_webui() {
-  log "Reloading systemd and (re)starting nonraid-webui"
+  log "Reloading systemd and (re)starting AEGIS"
   systemctl daemon-reload
   local old_active=0
-  if systemctl is-active --quiet nonraid-webui.service; then
+  if systemctl is-active --quiet AEGIS.service; then
     old_active=1
-    systemctl stop nonraid-webui.service
+    systemctl stop AEGIS.service
   fi
   systemctl enable aegis.service
   if ! systemctl restart aegis.service; then
     log "AEGIS start failed; restoring legacy backend service when previously active"
     systemctl disable --now aegis.service >/dev/null 2>&1 || true
-    if [ "$old_active" -eq 1 ]; then systemctl restart nonraid-webui.service || true; fi
+    if [ "$old_active" -eq 1 ]; then systemctl restart AEGIS.service || true; fi
     fail "AEGIS backend failed to start"
   fi
   # Disable legacy autostart only after the new service successfully starts.
-  if [ "$old_active" -eq 1 ]; then systemctl disable nonraid-webui.service; fi
+  if [ "$old_active" -eq 1 ]; then systemctl disable AEGIS.service; fi
 }
 
 # Kept as its own canonical step (unchanged name/position) for a full install - a thin wrapper now
-# that the system-services and nonraid-webui-only restart are independently callable, e.g. by
+# that the system-services and AEGIS-only restart are independently callable, e.g. by
 # update_backend/update_frontend below (which only need the latter, not a full samba/nfs/docker/
 # avahi restart every time).
 start_services() {
@@ -1114,7 +1114,7 @@ update_public_share_frontend() {
   systemctl restart aegis-share-server >/dev/null 2>&1 || true
 }
 
-# No restart_webui here - the CLI is a standalone binary, not part of the nonraid-webui service.
+# No restart_webui here - the CLI is a standalone binary, not part of the AEGIS service.
 update_cli() {
   build_cli
   install_cli
@@ -1130,18 +1130,18 @@ update_driver() {
   build_nonraid_driver
 }
 
-# This script's own repo (nonraid-webui, $REPO_ROOT - not $NONRAID_SRC_DIR, the separate kernel
+# This script's own repo (AEGIS, $REPO_ROOT - not $NONRAID_SRC_DIR, the separate kernel
 # driver checkout update_driver pulls). A plain `git pull` rather than fetch+reset --hard like
 # fetch_nonraid_source above: this is the checkout someone's actively developing in, quite possibly
 # with local edits/commits of their own, so failing on a conflict instead of silently discarding
 # work is the right default here. Only pulls the latest source - run update_backend/update_frontend
 # afterward to actually rebuild and redeploy from it.
 update_script() {
-  log "Fetching nonraid-webui releases in $REPO_ROOT (tagged releases only)"
+  log "Fetching AEGIS releases in $REPO_ROOT (tagged releases only)"
   git -C "$REPO_ROOT" fetch --tags
   local latest_tag
   latest_tag="$(git -C "$REPO_ROOT" tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -1)"
-  [ -n "$latest_tag" ] || fail "No tagged nonraid-webui release exists yet - push one (e.g. \`git tag v0.1.0 <commit> && git push origin v0.1.0\`) before updating."
+  [ -n "$latest_tag" ] || fail "No tagged AEGIS release exists yet - push one (e.g. \`git tag v0.1.0 <commit> && git push origin v0.1.0\`) before updating."
   log "Checking out $latest_tag"
   # A plain checkout (not reset --hard) refuses and fails loudly if it would clobber uncommitted
   # local changes - this is quite possibly a checkout someone's actively developing in, same

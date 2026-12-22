@@ -1,12 +1,12 @@
 [Unit]
-Description=rclone remote control daemon (backs Remote Backup in nonraid-webui)
+Description=rclone remote control daemon (backs Remote Backup in AEGIS)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
 EnvironmentFile=/etc/default/rclone-rcd
-# Loopback-only (127.0.0.1) - nonraid-webui's own backend is the only intended client, talking to
+# Loopback-only (127.0.0.1) - AEGIS's own backend is the only intended client, talking to
 # it as a thin HTTP client (see backend/src/rclone/realClient.ts), same as tailscaled's own local
 # API isn't exposed beyond this host either. RCLONE_RC_USER/RCLONE_RC_PASS come from the
 # EnvironmentFile above (generated once by tools/install-webui.sh's ensure_rclone step) - the

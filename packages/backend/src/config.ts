@@ -101,7 +101,7 @@ export const config = {
   // admin isn't nagged to regenerate one every year.
   tlsSelfSignedDays: num('TLS_SELF_SIGNED_DAYS', 3650),
   opensslBin: str('OPENSSL_BIN', 'openssl'),
-  nonraidToolBin: str('NONRAID_TOOL_BIN', 'nwctl'),
+  nonraidToolBin: str('NONRAID_TOOL_BIN', 'aegisctl'),
   nmdBin: str('NMD_BIN', 'nmdctl'),
   nmdTimeoutMs: num('NMD_TIMEOUT_MS', 15_000),
   // nmdctl's own `unassign` has an unconditional interactive confirm prompt with
@@ -268,12 +268,12 @@ export const config = {
   // same 1-minute cadence as BackupScheduler/ParityScheduler, fine-grained enough for a 'cron'
   // schedule's minute-level precision.
   rcloneSchedulerTickIntervalMs: num('RCLONE_SCHEDULER_TICK_INTERVAL_MS', 60_000),
-  // How often UpdateScheduler re-checks GitHub for a newer tagged release of nonraid/nonraid-webui
+  // How often UpdateScheduler re-checks GitHub for a newer tagged release of nonraid/AEGIS
   // (see update/service.ts) - a git ls-remote per component, not worth doing anywhere near as
   // often as the minute-granularity schedulers above; once a day is plenty for something a human
   // finds out about via a notification, not a live status they're staring at.
   updateSchedulerTickIntervalMs: num('UPDATE_SCHEDULER_TICK_INTERVAL_MS', 24 * 60 * 60 * 1000),
-  // Absolute path to the nonraid-webui git checkout's own tools/install-webui.sh - what "Update
+  // Absolute path to the AEGIS git checkout's own tools/install-webui.sh - what "Update
   // Now" (POST /update/apply) spawns to actually pull/build/stage an update. Defaults to
   // nonraid-os's first-boot script's own CHECKOUT_DIR, the real location on an actual deployed
   // image - override for any other checkout location (e.g. a dev/test box).
@@ -295,7 +295,7 @@ export const config = {
   shareTokenKeyPath: str('SHARE_TOKEN_KEY_PATH', path.join(process.cwd(), 'data', 'share-token.key')),
   // The narrow Unix-socket RPC boundary share-server talks to instead - see
   // shareLinks/rpcServer.ts. /run is tmpfs; tools/systemd/aegis.service's
-  // RuntimeDirectory=nonraid-webui creates this directory (root:aegis-share, 0750) on every
+  // RuntimeDirectory=AEGIS creates this directory (root:aegis-share, 0750) on every
   // start/restart. Overridable so local dev (unprivileged, no real /run/aegis) can point
   // this at a writable path instead - production always uses the real default.
   shareRpcSocketPath: str('SHARE_RPC_SOCKET_PATH', '/run/aegis/share-rpc.sock'),
