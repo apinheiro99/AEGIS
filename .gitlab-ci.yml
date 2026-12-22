@@ -173,9 +173,9 @@ default:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
     - mkdir -p ~/.ssh
-    - echo "$AEGIS_DEPLOY_SSH_KEY_B64" | base64 -d > ~/.ssh/aegis-staging
+    - echo "$DEPLOY_SSH_KEY_B64" | base64 -d > ~/.ssh/aegis-staging
     - chmod 600 ~/.ssh/aegis-staging
-    - ssh-keyscan -H "$AEGIS_STAGING_HOST" > ~/.ssh/known_hosts 2>/dev/null
+    - cp "$AEGIS_STAGING_KNOWN_HOSTS" ~/.ssh/known_hosts
   script:
     - AEGIS_DEPLOY_KEY_FILE="$HOME/.ssh/aegis-staging" tools/ci/deploy-staging.sh "$CI_COMMIT_SHA" artifacts
 
@@ -192,9 +192,9 @@ default:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
     - mkdir -p ~/.ssh
-    - echo "$AEGIS_DEPLOY_SSH_KEY_B64" | base64 -d > ~/.ssh/aegis-staging
+    - echo "$DEPLOY_SSH_KEY_B64" | base64 -d > ~/.ssh/aegis-staging
     - chmod 600 ~/.ssh/aegis-staging
-    - ssh-keyscan -H "$AEGIS_STAGING_HOST" > ~/.ssh/known_hosts 2>/dev/null
+    - cp "$AEGIS_STAGING_KNOWN_HOSTS" ~/.ssh/known_hosts
   script:
     - ssh -i ~/.ssh/aegis-staging -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$AEGIS_STAGING_USER@$AEGIS_STAGING_HOST" "sudo -n /usr/local/sbin/aegis-reset-e2e-fixture"
     - |
@@ -229,8 +229,8 @@ default:
     reports:
       dotenv: release.env
 
-# Off until the project variable AEGIS_PUBLISH_GITHUB is "true". The deploy key and the repository
-# address come from protected project variables.
+# Skips until the project variable AEGIS_PUBLISH_GITHUB is "true". The key is the shared one; the
+# repository address is a project variable.
 "Publish GitHub":
   stage: release
   needs:
@@ -240,9 +240,11 @@ default:
   variables:
     GIT_DEPTH: "0"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $AEGIS_PUBLISH_GITHUB == "true"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
   before_script: []
   script:
+    - |
+      if [ "$AEGIS_PUBLISH_GITHUB" != "true" ]; then echo "Publication is off (AEGIS_PUBLISH_GITHUB); skipped."; exit 0; fi
     - tools/ci/publish-github.sh
 
 # Production jobs exist only after the production variables are configured in GitLab.
