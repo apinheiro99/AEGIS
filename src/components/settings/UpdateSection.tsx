@@ -12,7 +12,7 @@ const COMPONENTS: { key: UpdateComponent; labelKey: string }[] = [
 ];
 
 // Same poll shape as ConfigRestoreWizard.tsx's own restart-reconnect loop - reused here for the
-// nonraid-webui update path, which ends the same way (this backend restarting itself).
+// AEGIS update path, which ends the same way (this backend restarting itself).
 const RESTART_POLL_INTERVAL_MS = 1500;
 const RESTART_POLL_MAX_ATTEMPTS = 80;
 

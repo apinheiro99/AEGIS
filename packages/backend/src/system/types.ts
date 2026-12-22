@@ -38,7 +38,7 @@ export interface SystemStats {
   // Semantic version - see version.ts. Bumped by hand alongside package.json on release, not read
   // from package.json at runtime (a packaged deployment doesn't necessarily have that file).
   version: string;
-  // The disk nonraid-webui itself runs from - not part of the array. null
+  // The disk AEGIS itself runs from - not part of the array. null
   // when detection fails (unusual root filesystem setup, lsblk missing,
   // etc.) - never blocks the rest of this endpoint, same as buildVersion
   // degrading to null outside a git checkout.

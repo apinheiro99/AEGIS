@@ -47,7 +47,7 @@ export const config = {
   // When true, this backend also serves the frontend's built static files
   // (and falls back to index.html for client-side routes) from this same
   // Express instance - the production deployment shape, see
-  // tools/systemd/nonraid-webui.service. Must stay false for today's dev
+  // tools/systemd/aegis.service. Must stay false for today's dev
   // setup, where Vite's own dev server serves the frontend separately on
   // its own origin/port (see corsOrigin above).
   serveFrontend: bool('SERVE_FRONTEND', false),
@@ -294,9 +294,9 @@ export const config = {
   // Generated once on first use if missing (0600) - see tokenCrypto.ts's getOrCreateKey().
   shareTokenKeyPath: str('SHARE_TOKEN_KEY_PATH', path.join(process.cwd(), 'data', 'share-token.key')),
   // The narrow Unix-socket RPC boundary share-server talks to instead - see
-  // shareLinks/rpcServer.ts. /run is tmpfs; tools/systemd/nonraid-webui.service's
+  // shareLinks/rpcServer.ts. /run is tmpfs; tools/systemd/aegis.service's
   // RuntimeDirectory=nonraid-webui creates this directory (root:aegis-share, 0750) on every
-  // start/restart. Overridable so local dev (unprivileged, no real /run/nonraid-webui) can point
+  // start/restart. Overridable so local dev (unprivileged, no real /run/aegis) can point
   // this at a writable path instead - production always uses the real default.
   shareRpcSocketPath: str('SHARE_RPC_SOCKET_PATH', '/run/aegis/share-rpc.sock'),
   // The dedicated OS group share-server's systemd unit runs as (see tools/install-webui.sh's

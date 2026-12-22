@@ -11,7 +11,7 @@ import {
   type UpdateStatus,
 } from '../update/service.js';
 
-const COMPONENT_LABELS = { nonraid: 'NonRAID driver', nonraidWebui: 'NonRAID WebUI' } as const;
+const COMPONENT_LABELS = { nonraid: 'NonRAID driver', nonraidWebui: 'AEGIS' } as const;
 type ComponentKey = keyof typeof COMPONENT_LABELS;
 
 function isComponentKey(value: unknown): value is ComponentKey {

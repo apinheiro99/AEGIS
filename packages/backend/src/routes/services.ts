@@ -11,7 +11,7 @@ export function servicesRouter(activity: ActivityStore): Router {
         SERVICE_DEFS.map(async (def) => ({ id: def.id, label: def.label, state: await getServiceState(def) })),
       );
       // Synthesized row: if this endpoint answered, the backend serving it is up.
-      rows.push({ id: 'webui', label: 'NonRAID WebUI', state: 'active' });
+      rows.push({ id: 'webui', label: 'AEGIS', state: 'active' });
       res.json(rows);
     } catch (err) {
       res.status(502).json({ error: (err as Error).message });
@@ -49,7 +49,7 @@ export function servicesRouter(activity: ActivityStore): Router {
   });
 
   router.post('/services/:id/restart', async (req, res) => {
-    // nonraid-webui.service is this backend's own unit - routing its restart through
+    // aegis.service is this backend's own unit - routing its restart through
     // `systemctl restart` would spawn a child process inside the unit's own cgroup, which
     // systemd's stop phase would kill before it could ever trigger the start phase. The unit has
     // Restart=on-failure (RestartSec=5), so a clean self-restart instead just exits non-zero and

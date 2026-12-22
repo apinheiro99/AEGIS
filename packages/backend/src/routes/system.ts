@@ -302,7 +302,7 @@ export function systemRouter(
       // checkpoint. Left in place, SQLite would try to replay that leftover WAL against the freshly
       // restored (unrelated) .db file the next time it's opened, misapplying old transactions onto
       // data from a different point in time entirely. Only the restored .db file itself should be
-      // trusted going forward - nonraid-webui's own restart (part of Restart Services) is what
+      // trusted going forward - AEGIS's own restart (part of Restart Services) is what
       // actually reopens the connection and needs these gone before that happens.
       const graphHistoryMember = config.metricsDbPath.replace(/^\//, '');
       if (toRestore.includes(graphHistoryMember)) {
@@ -422,7 +422,7 @@ export function systemRouter(
   });
 
   // The config-restore result screen's single "make everything take effect" action - SMB, NFS,
-  // driver reload, rclone-rcd, and nonraid-webui itself, instead of five separate buttons for
+  // driver reload, rclone-rcd, and AEGIS itself, instead of five separate buttons for
   // what's really one "apply what was just restored" step. Order matters: SMB/NFS/driver/rclone-rcd
   // run first so their own outcomes can still be reported in this response; the webui restart runs
   // last (self-exit, same pattern as /services/webui/restart) since it drops this connection. Each

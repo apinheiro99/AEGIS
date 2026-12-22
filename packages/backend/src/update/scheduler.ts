@@ -4,7 +4,7 @@ import type { SettingsStore } from '../settings/index.js';
 import { notifyEvent } from '../settings/notify.js';
 import { checkForUpdates, type ComponentUpdateStatus } from './service.js';
 
-const COMPONENT_LABELS = { nonraid: 'NonRAID driver', nonraidWebui: 'NonRAID WebUI' } as const;
+const COMPONENT_LABELS = { nonraid: 'NonRAID driver', nonraidWebui: 'AEGIS' } as const;
 type ComponentKey = keyof typeof COMPONENT_LABELS;
 
 /**

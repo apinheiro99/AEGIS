@@ -8,7 +8,7 @@ import type { BackupCategoryId, RestartServicesResult, RestoreCommitResult, Rest
 const PASSWORD_REQUIRED_CODE = 'PASSWORD_REQUIRED';
 
 // getStats() polled every POLL_INTERVAL_MS after triggering a restart, up to POLL_MAX_ATTEMPTS
-// times, to detect nonraid-webui actually coming back - a generous ceiling (2 minutes) since a
+// times, to detect AEGIS actually coming back - a generous ceiling (2 minutes) since a
 // slow reboot-adjacent host shouldn't get told to give up while it's still genuinely coming back.
 const POLL_INTERVAL_MS = 1500;
 const POLL_MAX_ATTEMPTS = 80;
@@ -87,10 +87,10 @@ export function ConfigRestoreWizard({ onClose, onRestored, title, initialPreview
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // The result step's own single follow-up action - restart SMB/NFS, reload the driver, and
-  // restart nonraid-webui itself, so what was just restored actually takes effect, instead of
+  // restart AEGIS itself, so what was just restored actually takes effect, instead of
   // just a text hint left for the user to go act on manually elsewhere. `restarting` covers the
-  // whole span from click through nonraid-webui actually coming back - the request itself only
-  // resolves the SMB/NFS/driver-reload part, since nonraid-webui's own restart drops the
+  // whole span from click through AEGIS actually coming back - the request itself only
+  // resolves the SMB/NFS/driver-reload part, since AEGIS's own restart drops the
   // connection; `backOnline` flips once polling confirms that happened.
   const [restarting, setRestarting] = useState(false);
   const [restartSteps, setRestartSteps] = useState<RestartServicesResult | null>(null);
@@ -106,7 +106,7 @@ export function ConfigRestoreWizard({ onClose, onRestored, title, initialPreview
       const result = await systemApi.restartServices(commitResult?.dockerConfigRestored ?? false);
       setRestartSteps(result);
     } catch {
-      // The connection can drop mid-response if nonraid-webui's own restart lands before this
+      // The connection can drop mid-response if AEGIS's own restart lands before this
       // fetch's response finishes flushing - expected, not a real failure. Polling below is what
       // actually decides success, not this request settling cleanly.
     }

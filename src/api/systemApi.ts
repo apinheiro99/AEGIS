@@ -37,7 +37,7 @@ export const systemApi = {
   reloadDriver: () => request<{ result: ImportResult }>('/api/system/reload-driver', { method: 'POST' }),
   // The config-restore result screen's single "make everything take effect" action - see
   // backend/src/routes/system.ts's own comment. Resolves once SMB/NFS/driver-reload have run;
-  // nonraid-webui's own restart happens after that and drops the connection, so the caller polls
+  // AEGIS's own restart happens after that and drops the connection, so the caller polls
   // getStats() separately to know when it's actually back.
   restartServices: (restartDocker: boolean) =>
     request<RestartServicesResult>('/api/system/restart-services', {

@@ -21,7 +21,7 @@ const SYSTEM_STATE_CHECK_TIMEOUT_MS = 3_000;
  * assumes an unclean shutdown, and forces a full correcting parity check - deterministically, on
  * every reboot, since nothing ever tore the share layer down first.
  *
- * This backend is ordered `After=nonraid.service` (tools/systemd/nonraid-webui.service), so
+ * This backend is ordered `After=nonraid.service` (tools/systemd/aegis.service), so
  * systemd stops it before nonraid.service's own ExecStop runs. Unmounting shares here in time
  * means the plain nmdctl unmount/stop that follows finds only the raw array disks left, succeeds,
  * and the marker gets removed as normal.

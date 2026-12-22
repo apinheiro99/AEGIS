@@ -123,7 +123,7 @@ async function main() {
   // narrow Unix-socket RPC boundary share-server (the separate, unprivileged public-facing
   // process) talks to instead of ever touching that file directly. Started here, ahead of the
   // HTTP server below, so the socket already exists by the time share-server's own systemd unit
-  // (After=nonraid-webui.service) comes up. Best-effort: a bind failure (e.g. /run/nonraid-webui
+  // (After=aegis.service) comes up. Best-effort: a bind failure (e.g. /run/aegis
   // not writable in a dev environment without RuntimeDirectory=) logs and continues rather than
   // crashing boot - the admin UI's own share-link management still works via the plain HTTP
   // routes below either way, only the public-facing side is affected.
@@ -267,7 +267,7 @@ async function main() {
   // before the gate below so none of them get blocked by it.
   app.use('/api', authRouter(authService, activity));
 
-  // Production deployment shape (see tools/systemd/nonraid-webui.service):
+  // Production deployment shape (see tools/systemd/aegis.service):
   // this backend also serves the frontend's built static bundle and falls
   // back to index.html for client-side routes, so a logged-out browser can
   // still load the app shell (whose own JS renders the Login/Setup screen)

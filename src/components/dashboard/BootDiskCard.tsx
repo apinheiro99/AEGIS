@@ -7,7 +7,7 @@ interface BootDiskCardProps {
   onClick: () => void;
 }
 
-/** The disk nonraid-webui itself boots from - not part of the array, so it doesn't fit the
+/** The disk AEGIS itself boots from - not part of the array, so it doesn't fit the
  *  parity/data disk model ArrayDisks uses. Driven by the same polling hook SystemCard already
  *  uses; returns null when detection failed, same soft-fail behavior as that card. */
 export function BootDiskCard({ onClick }: BootDiskCardProps) {
