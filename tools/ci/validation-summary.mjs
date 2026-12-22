@@ -8,6 +8,7 @@ import { constants } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
 
 const TAIL_BYTES = 64 * 1024;
+const LOG_BYTES = 1024 * 1024;
 const EXCERPT_LINES = 40;
 const EXCERPT_CHARS = 4000;
 const SECRET_NAME = /TOKEN|SECRET|PASS|KEY|CREDENTIAL|AUTH|COOKIE|PRIVATE|_B64$/i;
@@ -40,7 +41,9 @@ if (!gate || !command) {
 
 let tail = Buffer.alloc(0);
 let truncated = false;
+let log = Buffer.alloc(0);
 function capture(chunk) {
+  log = Buffer.concat([log, chunk]).subarray(-LOG_BYTES);
   tail = Buffer.concat([tail, chunk]);
   if (tail.length > TAIL_BYTES) {
     tail = tail.subarray(-TAIL_BYTES);
@@ -82,6 +85,7 @@ function finish(exitCode, signal) {
   process.exitCode = exitCode;
   try {
     mkdirSync('ci-summary', { recursive: true });
+    writeFileSync(`ci-summary/${slug}.log`, redact(log.toString('utf8')));
     writeFileSync(`ci-summary/${slug}.json`, `${JSON.stringify(summary, null, 2)}\n`);
     writeFileSync(`ci-summary/${slug}.txt`, `${text}\n${output === undefined ? '' : `\n--- output ---\n${output}\n`}`);
   } catch (error) {

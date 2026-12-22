@@ -1,5 +1,10 @@
 image: node:26-bookworm
 
+# Branch pushes only: tags and merge requests create no pipeline.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH'
+
 stages:
   - precheck
   - validate
@@ -117,8 +122,9 @@ default:
   extends: .validate
   script:
     - node tools/ci/validation-summary.mjs "Tool Tests" node --test tools/tests/validation-summary.test.mjs tools/tests/test-split.test.mjs tools/tests/public-surface.test.mjs
-    - bash tools/tests/reuse-validation.sh
-    - bash tools/tests/install-release.sh
+    - node tools/ci/validation-summary.mjs "Reuse Validation Test" bash tools/tests/reuse-validation.sh
+    - node tools/ci/validation-summary.mjs "Installer Test" bash tools/tests/install-release.sh
+    - node tools/ci/validation-summary.mjs "Package Test" bash tools/tests/package-staging-artifact.sh
 
 
 "Build Release":
@@ -167,15 +173,12 @@ default:
     name: staging
     url: http://$AEGIS_STAGING_HOST:8080
   resource_group: aegis-staging
+  interruptible: false
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
-  before_script:
-    - mkdir -p ~/.ssh
-    - echo "$DEPLOY_SSH_KEY_B64" | base64 -d > ~/.ssh/aegis-staging
-    - chmod 600 ~/.ssh/aegis-staging
-    - cp "$AEGIS_STAGING_KNOWN_HOSTS" ~/.ssh/known_hosts
+  before_script: []
   script:
-    - AEGIS_DEPLOY_KEY_FILE="$HOME/.ssh/aegis-staging" tools/ci/deploy-staging.sh "$CI_COMMIT_SHA" artifacts
+    - tools/ci/deploy.sh staging deploy "$CI_COMMIT_SHA" artifacts
 
 
 "E2E Staging":
@@ -186,6 +189,7 @@ default:
     name: staging
     action: verify
   resource_group: aegis-staging
+  interruptible: false
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
@@ -204,6 +208,8 @@ default:
       done < <(ssh -i ~/.ssh/aegis-staging -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$AEGIS_STAGING_HOST" "sudo -n cat /projects/aegis-private/credentials/staging-webui")
       test -n "${AEGIS_E2E_USERNAME:-}" && test -n "${AEGIS_E2E_PASSWORD:-}"
     - AEGIS_E2E_BASE_URL="http://$AEGIS_STAGING_HOST:8080" node tools/ci/e2e-staging.mjs
+  after_script:
+    - ssh -i ~/.ssh/aegis-staging -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$AEGIS_STAGING_HOST" "sudo -n /usr/local/sbin/aegis-reset-e2e-fixture"
   artifacts:
     when: always
     expire_in: 7 days
@@ -253,7 +259,8 @@ default:
     - job: Build Release
       artifacts: true
     - E2E Staging
-    - Release Tag
+    - job: Release Tag
+      artifacts: true
     - job: Publish GitHub
       optional: true
   environment:
@@ -264,4 +271,20 @@ default:
     - if: '$CI_COMMIT_BRANCH == "main" && $AEGIS_PROD_HOST'
   before_script: []
   script:
-    - tools/ci/deploy-prod.sh "$CI_COMMIT_SHA" artifacts
+    - tools/ci/deploy.sh production deploy "$CI_COMMIT_SHA" artifacts "$RELEASE_TAG"
+
+"Rollback Production":
+  stage: deploy_production
+  needs:
+    - Deploy Production
+  environment:
+    name: production
+  resource_group: aegis-production
+  interruptible: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $AEGIS_PROD_HOST'
+      when: manual
+      allow_failure: true
+  before_script: []
+  script:
+    - tools/ci/deploy.sh production rollback

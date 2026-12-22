@@ -10,7 +10,7 @@ async function api(path,options={}){const headers={...(options.headers??{})};if(
 async function waitFor(fn,label,timeoutMs=120000){const end=Date.now()+timeoutMs;while(Date.now()<end){const v=await fn();if(v)return v;await new Promise(r=>setTimeout(r,1000))}throw new Error(`timeout waiting for ${label}`)}
 try{
  assert(allowed.has(dataDevice),`refusing non-allowlisted E2E disk ${dataDevice}`);assert(dataDevice!=="/dev/sda","OS disk /dev/sda is forbidden");
- const health=await api("/api/health");assert(health.body?.ok===true,"health is not ok");record("health",health.body);
+ const health=await api("/api/health");assert(health.body?.ok===true,"health is not ok");if(process.env.CI_COMMIT_SHA)assert(health.body.commit===process.env.CI_COMMIT_SHA,`staging runs ${health.body.commit}, not this pipeline`);record("health",health.body);
  const html=await fetch(base+"/");assert(html.ok&&(html.headers.get("content-type")??"").includes("text/html"),"WebUI root did not return HTML");record("webui-smoke",{status:html.status});
  const auth=await api("/api/auth/status");assert(auth.body?.configured===true,"staging admin account must already be configured");
  const login=await api("/api/auth/login",{method:"POST",body:{username,password}});cookie=login.response.headers.get("set-cookie")?.split(";")[0]??"";assert(cookie,"auth login returned no session cookie");record("auth-login",{username});
