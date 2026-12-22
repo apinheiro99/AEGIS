@@ -24,8 +24,8 @@ pass "boot-critical storage services have finite start timeouts (iSCSI=$open_tim
 
 
 web=$(systemctl cat aegis.service)
-grep -q 'Requires=nonraid.service' <<<"$web" || fail 'Web UI does not require nonraid.service'
-pass 'Web UI follows NonRAID service state'
+grep -q 'After=network.target nonraid.service' <<<"$web" || fail 'AEGIS is not ordered after nonraid.service'
+pass 'AEGIS starts after NonRAID without coupling service lifetime'
 
 mapfile -t nodes < <(find /var/lib/iscsi/nodes -type f -name default -print)
 [ "${#nodes[@]}" -gt 0 ] || fail 'no persisted iSCSI nodes found'
