@@ -196,14 +196,14 @@ default:
     - chmod 600 ~/.ssh/aegis-staging
     - cp "$AEGIS_STAGING_KNOWN_HOSTS" ~/.ssh/known_hosts
   script:
-    - ssh -i ~/.ssh/aegis-staging -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$AEGIS_STAGING_USER@$AEGIS_STAGING_HOST" "sudo -n /usr/local/sbin/aegis-reset-e2e-fixture"
+    - ssh -i ~/.ssh/aegis-staging -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$AEGIS_STAGING_HOST" "sudo -n /usr/local/sbin/aegis-reset-e2e-fixture"
     - |
       while IFS='=' read -r key value; do
         case "$key" in
           AEGIS_USERNAME) export AEGIS_E2E_USERNAME="$value" ;;
           AEGIS_PASSWORD) export AEGIS_E2E_PASSWORD="$value" ;;
         esac
-      done < <(ssh -i ~/.ssh/aegis-staging -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$AEGIS_STAGING_USER@$AEGIS_STAGING_HOST" "cat ~/.config/aegis/staging-webui")
+      done < <(ssh -i ~/.ssh/aegis-staging -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$AEGIS_STAGING_HOST" "cat ~/.config/aegis/staging-webui")
       test -n "${AEGIS_E2E_USERNAME:-}" && test -n "${AEGIS_E2E_PASSWORD:-}"
     - AEGIS_E2E_BASE_URL="http://$AEGIS_STAGING_HOST:8080" node tools/ci/e2e-staging.mjs
   artifacts:
