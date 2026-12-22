@@ -32,7 +32,7 @@ AEGIS has a **separate and private** repository that maintains deployment creden
 The public `.gitlab-ci.yml` configuration consumes protected GitLab variables. The source of each secret must remain in GitLab CI/CD or approved private storage; it must **never** be embedded into the public package. Verify least privilege access, branch protection, and rotation via operational procedures. The `tools/ci/public-surface.mjs` script scans **tracked files** in the public Git, but does not certify generated artifacts, logs, runtime variables, or the private repository.
 
 ## Publication risk
-`tools/ci/publish-github.sh` uses `push --force-with-lease` to update the GitHub main branch from the tested SHA. Although it uses a lease, this is a potentially non-fast-forward update and requires explicit governance. Publishing depends on `AEGIS_PUBLISH_GITHUB` and protected credentials. Do not execute this script outside of the pipeline or use REACH to bypass GitLab MCP permissions.
+`tools/ci/publish-github.sh` pushes the tested SHA to GitHub `main` with a plain push (never forced), then the release tag. The job always runs on `main` and skips unless `AEGIS_PUBLISH_GITHUB` is `true`. The key is the instance variable `GITHUB_SSH_KEY_B64`; deploys use `DEPLOY_SSH_KEY_B64`. Do not execute this script outside of the pipeline or use REACH to bypass GitLab MCP permissions.
 
 ## Audit scope and limitations
 The structure and filenames of the private repository were inspected **without opening credential values**. Public configuration and CI scripts were read. No verification of secret content or production connection testing was performed.

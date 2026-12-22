@@ -39,6 +39,6 @@ Audit HEAD behavior and runtime before converting historical risks into current 
 
 ## Risks identified in the second review
 - The public surface scanner only covers tracked files; publication of packages, logs, and runtime values requires independent controls.
-- GitHub publication uses `--force-with-lease`, not a fast-forward guarantee.
+- GitHub publication is a plain push: GitHub refuses it when its main is not an ancestor of the tested commit.
 - The Knowledge Base must identify MCP integration as a proposal, not as a delivered capability.
 - Credentials and private configuration must remain outside the public base. [[../04_Security/Private_Repository_and_Secrets]].
