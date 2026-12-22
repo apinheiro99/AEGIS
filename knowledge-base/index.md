@@ -1,7 +1,7 @@
 ---
 title: "AEGIS — Knowledge Base"
-version: 1.0.0
-updated: "2026-12-20"
+version: 1.1.0
+updated: "2026-12-21"
 status: active
 doc_type: index
 domain: aegis
@@ -17,6 +17,7 @@ rag:
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 1.1.0 | 2026-12-21 | Consolidação pós-migração AEGIS e evidência de staging. |
 | 1.0.0 | 2026-12-20 | Inventário inicial baseado em código e configuração; limites de validação explícitos. |
 
 ## Comece aqui
@@ -56,8 +57,3 @@ O MCP deve abrir este índice e selecionar o documento conforme a pergunta. **A 
 - [[06_MCP/Modelo_de_Consulta_e_Operacao|MCP e IA: contrato proposto]]
 - [[04_Seguranca/Repositorio_Privado_e_Segredos|Repositório privado e segredos]]
 - [[03_Entrega/Seguranca_da_Publicacao|Controles de publicação]]
-
-## Auditoria contínua
-- [[07_Auditoria/00_Index|07 — Auditoria contínua]]
-- [[07_Auditoria/Auditoria_2026-12-21|Auditoria 2026-12-21]]
-- [[07_Auditoria/Decisoes_Pendentes|Decisões pendentes]]

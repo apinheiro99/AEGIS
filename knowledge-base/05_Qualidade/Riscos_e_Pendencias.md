@@ -1,7 +1,7 @@
 ---
 title: "Riscos, pendências e decisões abertas"
-version: 1.0.0
-updated: "2026-12-20"
+version: 1.1.0
+updated: "2026-12-21"
 status: active
 doc_type: status
 domain: quality
@@ -31,8 +31,8 @@ rag:
 - Riscos de extração de backup privilegiada e recuperação incompleta.
 - Teste de boot com expectativa fixa de seis mapeamentos.
 
-## Documentação desatualizada
-docs/architecture.md §11.1 e §14 ainda afirmam CI/CD não concluído, contrariando a .gitlab-ci.yml presente e o pipeline #1404 verde. **Não usar essas afirmações como estado atual.** Atualizar architecture.md em tarefa específica posterior, sem misturar com esta KB.
+## Estado pós-migração
+`docs/architecture.md` foi reconciliado em 2026-12-21 com a estrutura `packages/`, identidade AEGIS e evidência do pipeline #1439. A migração não transforma SnapRAID/iSCSI planejados em funcionalidades entregues nem certifica hardware real/produção.
 
 ## Próximas validações
 Auditar comportamento do HEAD e runtime antes de converter riscos históricos em bugs atuais. Abrir issues no NOMOS para trabalho vivo. [[../00_Visao_Geral/Estado_Implementacao]].

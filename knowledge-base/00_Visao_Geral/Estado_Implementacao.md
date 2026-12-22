@@ -1,7 +1,7 @@
 ---
 title: "Estado da implementação AEGIS"
-version: 1.0.0
-updated: "2026-12-20"
+version: 1.1.0
+updated: "2026-12-21"
 status: active
 doc_type: status
 domain: aegis
@@ -20,13 +20,13 @@ rag:
 | 1.0.0 | 2026-12-20 | Inventário inicial baseado em código e configuração; limites de validação explícitos. |
 
 ## Baseline verificado
-Checkout local em main 55a6127 (tag v2026.12.000002) na inspeção inicial. O desenvolvimento de documentação ocorre na branch docs/aegis-knowledge-base. O documento docs/architecture.md foi revisado anteriormente em 2026-12-16 e contém **trechos desatualizados sobre CI/CD**; usar a configuração .gitlab-ci.yml atual para delivery.
+A migração de identidade/layout foi consolidada na branch `work/aegis-migration`. A aplicação usa `packages/backend`, `packages/cli`, `packages/share-server`, `packages/public-share` e `packages/shared`; o SPA administrativo permanece em `src/`. Runtime AEGIS usa `/opt/aegis`, `/var/lib/aegis`, `/run/aegis`, `aegis.service`, `aegis-share-server.service` e a conta `aegis-share`. O instalador preserva estado legado por cópia e mantém UID/GID na renomeação da conta de share.
 
-## Implementado no código
-- Aplicação administrativa React/TypeScript, backend Express/Node privilegiado, CLI, serviço de links públicos e biblioteca shared.
-- NonRAID: status, layout, fila de operações, importação, paridade, cache Btrfs, shares, mergerFS, SMB/NFS.
-- Inventário/SMART, métricas, atividades, usuários, autenticação, Docker/LXC, backups, rclone, conectividade e update legados.
-- CI/CD GitLab com testes, staging, E2E, tags e publicação opcional GitHub, produção condicional.
+## Implementado e validado
+- Aplicação administrativa React/TypeScript, backend Express/Node privilegiado, `aegisctl` (com alias `nwctl` de compatibilidade), share-server e biblioteca `@aegis/shared`.
+- NonRAID: status, layout, fila, importação, paridade, cache Btrfs, shares, mergerFS, SMB/NFS.
+- Inventário/SMART, métricas, usuários, autenticação, Docker/LXC, backups, rclone, conectividade e updates.
+- Pipeline #1439 verde no SHA `937b1e4`: build release, deploy staging e E2E real da fixture, incluindo disco virtual, array, XFS, mount, escrita/leitura e persistência após restart.
 
 ## Ainda não implementado como produto
 - Engine SnapRAID e semântica de paridade assíncrona.
@@ -38,7 +38,7 @@ Checkout local em main 55a6127 (tag v2026.12.000002) na inspeção inicial. O de
 A existência de código ou rota **não prova funcionamento em hardware real**. Evidência CI demonstra os gates executados naquele SHA; a cobertura de hardware, paridade e recuperação é incompleta. Consulte [[../05_Qualidade/Testes_e_Evidencias]] e [[../05_Qualidade/Riscos_e_Pendencias]].
 
 ## Fontes
-docs/architecture.md, backend/src/, src/, cli/, packages/shared/, .gitlab-ci.yml.
+docs/architecture.md, packages/backend/src/, src/, packages/cli/, packages/share-server/, packages/public-share/, packages/shared/, .gitlab-ci.yml.
 
 ## Integração futura
 O MCP AEGIS é planejado; não existe evidência de implementação funcional na árvore auditada. Ver [[../06_MCP/Modelo_de_Consulta_e_Operacao]]. O repositório privado contém configuração operacional e segredos; sua estrutura está descrita de forma sanitizada em [[../04_Seguranca/Repositorio_Privado_e_Segredos]].

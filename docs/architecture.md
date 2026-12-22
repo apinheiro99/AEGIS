@@ -1,10 +1,10 @@
 # AEGIS — Architecture
 
 **AEGIS — Adaptive Engine for Governance and Integrity of Storage**
-**Status:** baseline arquitetural do código herdado; direção AEGIS parcialmente definida pelo PO. Revisão estática 2: 2026-12-16, HEAD bebfbecb1ba5e1ca1f57977568f5638036eff897 + alterações locais.
+**Status:** arquitetura AEGIS consolidada após a migração de identidade e layout em 2026-12-21. Baseline validado na branch `work/aegis-migration`; pipeline #1439 executou build, deploy e E2E de staging com sucesso.
 **Authority:** este documento descreve responsabilidades, fronteiras, contratos e decisões duráveis. Código, testes e runtime são a verdade da implementação; NOMOS/Taiga é a verdade do trabalho vivo.
 
-A arquitetura atual é a do NonRAID WebUI reaproveitado. Não confundir nomes de produto desejados com componentes já implementados. Esta revisão considera a árvore de trabalho completa, inclusive alterações modificadas e não rastreadas, e não somente HEAD. Foram inventariados e lidos programaticamente 553 arquivos de código/configuração/documentação relevantes (aprox. 2,96 MB), seguidos de inspeção dirigida dos contratos e fluxos críticos. Isto é uma auditoria arquitetural estática profunda, não uma certificação formal de segurança nem prova dinâmica de todos os caminhos de hardware.
+AEGIS preserva o driver NonRAID e contratos de compatibilidade necessários, mas a aplicação, serviços, paths de runtime, pacote compartilhado e CLI usam identidade AEGIS. A organização de módulos segue `packages/` para backend, CLI, share-server, public-share e shared; o SPA administrativo permanece em `src/`. Código, testes e runtime continuam sendo a verdade da implementação; esta documentação não equivale a certificação de todos os caminhos de hardware.
 
 ---
 
@@ -85,11 +85,11 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph HOST["Host Linux"]
-      ADMIN["nonraid-webui.service / root / HTTP 80 ou HTTPS 443"]
+      ADMIN["aegis.service / root / HTTP 80 ou HTTPS 443"]
       SPA["frontend-dist"]
       DB[("SQLite + JSON / estado privado")]
-      RPC["Unix socket /run/nonraid-webui/share-rpc.sock"]
-      PUBLIC["nonraid-share-server.service / nonraid-share / 127.0.0.1:8877"]
+      RPC["Unix socket /run/aegis/share-rpc.sock"]
+      PUBLIC["aegis-share-server.service / aegis-share / 127.0.0.1:8877"]
       PUI["public-share-dist"]
       N["nonraid.service / nmdctl"]
       FS["XFS / Btrfs / mergerFS"]
@@ -145,7 +145,7 @@ As setas diretas de routes para clients/stores são intencionais no desenho: o c
 
 | Módulo | Responsabilidade | Owner / integração |
 |---|---|---|
-| backend/src/index.ts | Composition root, workers, HTTP, TLS e startup | Processo administrativo |
+| packages/backend/src/index.ts | Composition root, workers, HTTP, TLS e startup | Processo administrativo |
 | config.ts | Resolução de env/defaults e configuração de processo | Configuração de runtime |
 | nmd/ | Contrato NmdClient, implementação real, superblock | nmdctl/nwctl, driver, /proc/nmdcmd |
 | routes/array.ts, system/arrayLifecycle.ts | Coordenação de start/stop, import, shrink, reload e mounts | NmdClient + ShareService + containers |
@@ -176,9 +176,9 @@ As setas diretas de routes para clients/stores são intencionais no desenho: o c
 
 Admin SPA: src/App.tsx, pages/, components/, hooks/, state/, selectors/, api/, types/, styles/, i18n/. Rotas Dashboard, Disks, Shares, Browse, Links, Users, Docker, LXC, Apps, History, Settings. AuthGate e onboarding separam acesso inicial da administração. Context providers mantêm estado compartilhado; hooks consultam API; selectors derivam apresentação. Não é fonte de verdade de layout ou paridade.
 
-CLI: cli/src/index.ts, commands/, api/, tui/. Commander e Ink; reutiliza HTTP administrativo, não acessa diretamente o driver. Configuração/sessão e formato de saída são responsabilidades do cliente.
+CLI: packages/cli/src/index.ts, commands/, api/, tui/. Commander e Ink; reutiliza HTTP administrativo, não acessa diretamente o driver. Configuração/sessão e formato de saída são responsabilidades do cliente.
 
-Public SPA: public-share/src, UI própria de unlock, browser, media, editor e upload. Não importar páginas administrativas para esta superfície.
+Public SPA: packages/public-share/src, UI própria de unlock, browser, media, editor e upload. Não importar páginas administrativas para esta superfície.
 
 Shared: packages/shared/src — path-sandbox, media-kind, signed-payload, text-file-guard e contratos share-link-rpc. Compartilha regras de fronteira entre processos sem compartilhar o banco privado.
 
@@ -448,7 +448,7 @@ flowchart LR
 
 Admin backend executa como root para raw disk, mounts, contas e serviços. Uma vulnerabilidade nessa superfície tem impacto de host. AuthService suporta sessão, token, TOTP, passkeys, backup codes e step-up em ações selecionadas. TLS nativo e proxy configurável; código atual cai para HTTP se material TLS não puder ser lido. `trust proxy` só é ativado por configuração, mas há um risco concreto de fail-open: quando um endereço de proxy configurado não pode ser resolvido no boot, `index.ts` registra o erro e passa a confiar em qualquer hop (`app.set('trust proxy', true)`). Como forwarded host/proto/IP influenciam cookies, WebAuthn e IP do request, isto deve ser tratado como risco arquitetural real, não apenas detalhe operacional. Revisar política antes de exposição externa.
 
-Share server é processo separado, usuário nonraid-share, grupo suplementar users, NoNewPrivileges e PrivateTmp, loopback 8877. RPC NDJSON em Unix socket com diretório 0750 e socket 0660, root/grupo dedicado. Backend mantém DB e password hash; share server recebe campos necessários por link, não lista global. Token aleatório, hash SHA-256, senha opcional scrypt, cookie de unlock assinado, modos read-only/upload-only/editable, quota atômica, streaming e allowlist de media. Path sandbox compartilhado protege traversal/symlink escape nas rotas normais.
+Share server é processo separado, usuário aegis-share, grupo suplementar users, NoNewPrivileges e PrivateTmp, loopback 8877. RPC NDJSON em Unix socket com diretório 0750 e socket 0660, root/grupo dedicado. Backend mantém DB e password hash; share server recebe campos necessários por link, não lista global. Token aleatório, hash SHA-256, senha opcional scrypt, cookie de unlock assinado, modos read-only/upload-only/editable, quota atômica, streaming e allowlist de media. Path sandbox compartilhado protege traversal/symlink escape nas rotas normais.
 
 **Limite importante:** isolamento do DB não equivale a isolamento completo dos dados. O processo público tem acesso Linux aos arquivos concedidos ao grupo users; comprometimento arbitrário do processo pode contornar verificações de rota. A afirmação de isolamento deve ser limitada ao que permissões e RPC realmente garantem. Verificar acesso de rede local, trusted proxy, permissões reais e proteção de segredos em staging. Não afirmar segurança absoluta com base em comentários.
 
@@ -521,7 +521,7 @@ NonRAID: proteção pelo driver, operações de rebuild/clear e restrições de 
 
 ## 13. Testes e validação
 
-Root package.json: npm test (Vitest), lint (oxlint), build (tsc + Vite), test:boot-safety, test:all. Testes encontrados: `src/selectors/ioActivity.test.ts`, `src/selectors/status.test.ts`, `backend/test/blockIo.test.ts`, dois testes em `packages/shared/src` e `tools/tests/boot-safety.sh`. Isso é cobertura automatizada pequena diante da superfície arquitetural: não há suites equivalentes para lifecycle completo, fila persistente/batches, evacuação, shares/ACL, auth, restore, RPC público, Docker/LXC ou rotas administrativas. Nesta auditoria foi tentada a execução do baseline, mas o checkout DEV não possui dependências Node instaladas (`vitest: not found`); portanto nenhuma alegação de testes verdes ou build validado é feita aqui.
+O baseline de migração executa lint, testes Vitest, build do SPA, typecheck/build de backend e share-server, build de CLI/public-share, testes do pacote shared, empacotamento, rollback de release e testes da migração de estado. O pipeline #1439, SHA `937b1e4`, ficou verde e executou deploy real no staging seguido de E2E: health, Web UI, login, descoberta/atribuição de disco virtual, start do array, XFS, mount, escrita/leitura, stop e persistência após restart. Isso prova o fluxo da fixture de staging, não certifica falhas de hardware ou produção.
 
 Prioridades de validação futura: identidade de disco, array degradado, paridade pendente/pausada, mudança de layout interrompida, concorrência, mount busy, reboot, cache, perda de sessão iSCSI, restore, fronteira pública e upgrade/rollback. Staging isolado deve usar discos descartáveis ou simulação controlada. Não rodar boot-safety em produção sem revisar efeitos.
 
@@ -557,13 +557,13 @@ O teste atual src/selectors/status.test.ts cobre cinco casos de deriveProtection
 - TLS inválido cai para HTTP; trusted-proxy irresolvível cai para confiança em qualquer hop; backend root e acesso filesystem do share-server exigem threat review.
 - Persistência mista JSON/SQLite e estados em memória; não presumir recuperação transacional universal.
 - A adoção de usuários/grupos Unix existentes amplia a fronteira com identidade do host; as heurísticas de segurança estão em código e precisam de regressão específica para evitar adoção/remoção indevida.
-- CI/CD AEGIS, staging, rebranding e atualização upstream não concluídos.
+- CI/CD, staging e identidade AEGIS estão implementados e validados no pipeline #1439. Permanecem fora desta prova hardware real, produção e a futura engine SnapRAID/iSCSI.
 - Escopo futuro de Docker/LXC/Apps e serviços auxiliares deve ser decidido pelo PO, não removido por conveniência.
 
 ## 15. Referências canônicas no repositório
 
-README.md; REQUIREMENTS.md; backend/API.md; SHARE-SERVER-SAFETY.md; backend/src/index.ts; config.ts; nmd/client.ts e realClient.ts; routes/array.ts; diskQueue/service.ts; system/shutdownHook.ts; shares/service.ts; shareLinks/rpcServer.ts e store.ts; metrics/db.ts; share-server/src/index.ts; auth/middleware.ts; src/App.tsx; package.json e lockfiles; tools/install-webui.sh e tools/systemd/.
+README.md; REQUIREMENTS.md; backend/API.md; SHARE-SERVER-SAFETY.md; packages/backend/src/index.ts; config.ts; nmd/client.ts e realClient.ts; routes/array.ts; diskQueue/service.ts; system/shutdownHook.ts; shares/service.ts; shareLinks/rpcServer.ts e store.ts; metrics/db.ts; packages/share-server/src/index.ts; auth/middleware.ts; src/App.tsx; package.json e lockfiles; tools/install-webui.sh e tools/systemd/.
 
 Referências de estilo: REACH docs/architecture.md (GitLab projeto 26, main) e NOMOS docs/architecture.md (checkout DEV). Este documento não importa a arquitetura desses produtos para AEGIS.
 
-A gestão do desenvolvimento utiliza NOMOS; NOMOS não é dependência de runtime do AEGIS. Runbook.md é a referência operacional, não este documento.
+A gestão do desenvolvimento utiliza NOMOS; NOMOS não é dependência de runtime do AEGIS. A Knowledge Base AEGIS complementa este documento para operação, entrega, segurança e evidências; código/configuração/runtime prevalecem em caso de divergência.
