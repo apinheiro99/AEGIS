@@ -98,16 +98,16 @@ default:
   script:
     - npm --prefix packages/shared ci --cache ../../.npm --prefer-offline --no-audit --no-fund
     - npm --prefix packages/shared run build
-    - npm --prefix backend ci --cache ../.npm --prefer-offline --no-audit --no-fund
-    - node tools/ci/validation-summary.mjs "Backend Typecheck" npm --prefix backend run typecheck
+    - npm --prefix packages/backend ci --cache ../../.npm --prefer-offline --no-audit --no-fund
+    - node tools/ci/validation-summary.mjs "Backend Typecheck" npm --prefix packages/backend run typecheck
 
 "Backend Build":
   extends: .validate
   script:
     - npm --prefix packages/shared ci --cache ../../.npm --prefer-offline --no-audit --no-fund
     - npm --prefix packages/shared run build
-    - npm --prefix backend ci --cache ../.npm --prefer-offline --no-audit --no-fund
-    - node tools/ci/validation-summary.mjs "Backend Build" npm --prefix backend run build
+    - npm --prefix packages/backend ci --cache ../../.npm --prefer-offline --no-audit --no-fund
+    - node tools/ci/validation-summary.mjs "Backend Build" npm --prefix packages/backend run build
 
 "Shared Tests":
   extends: .validate
@@ -139,17 +139,17 @@ default:
   script:
     - npm --prefix packages/shared ci --cache ../../.npm --prefer-offline --no-audit --no-fund
     - npm --prefix packages/shared run build
-    - npm --prefix backend ci --cache ../.npm --prefer-offline --no-audit --no-fund
-    - npm --prefix backend run build
-    - npm --prefix backend prune --omit=dev
+    - npm --prefix packages/backend ci --cache ../../.npm --prefer-offline --no-audit --no-fund
+    - npm --prefix packages/backend run build
+    - npm --prefix packages/backend prune --omit=dev
     - npm run build
-    - npm --prefix cli ci --cache ../.npm --prefer-offline --no-audit --no-fund
-    - npm --prefix cli run build
-    - npm --prefix share-server ci --cache ../.npm --prefer-offline --no-audit --no-fund
-    - npm --prefix share-server run build
-    - npm --prefix share-server prune --omit=dev
-    - npm --prefix public-share ci --cache ../.npm --prefer-offline --no-audit --no-fund
-    - npm --prefix public-share run build
+    - npm --prefix packages/cli ci --cache ../../.npm --prefer-offline --no-audit --no-fund
+    - npm --prefix packages/cli run build
+    - npm --prefix packages/share-server ci --cache ../../.npm --prefer-offline --no-audit --no-fund
+    - npm --prefix packages/share-server run build
+    - npm --prefix packages/share-server prune --omit=dev
+    - npm --prefix packages/public-share ci --cache ../../.npm --prefer-offline --no-audit --no-fund
+    - npm --prefix packages/public-share run build
     - tools/ci/package-staging-artifact.sh "$CI_COMMIT_SHA" artifacts
   artifacts:
     name: "aegis-$CI_COMMIT_SHA"

@@ -12,7 +12,7 @@ const COMPONENTS: { key: UpdateComponent; labelKey: string }[] = [
 ];
 
 // Same poll shape as ConfigRestoreWizard.tsx's own restart-reconnect loop - reused here for the
-// nonraid-webui update path, which ends the same way (this backend restarting itself).
+// AEGIS update path, which ends the same way (this backend restarting itself).
 const RESTART_POLL_INTERVAL_MS = 1500;
 const RESTART_POLL_MAX_ATTEMPTS = 80;
 
@@ -70,7 +70,7 @@ export function UpdateSection() {
   const [applyResult, setApplyResult] = useState<ApplyResult | null>(null);
   const [applyError, setApplyError] = useState<string | null>(null);
 
-  // Covers the nonraid-webui path only - the request resolving successfully means the backend's
+  // Covers the AEGIS path only - the request resolving successfully means the backend's
   // own self-restart has already been scheduled server-side (it responds before restarting), so
   // a successful resolve reliably means "about to restart", not a race - see updateApi.applyUpdate.
   const [restarting, setRestarting] = useState(false);

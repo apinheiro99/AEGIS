@@ -8,7 +8,7 @@ import { NotificationsContext, type ToastItem } from './NotificationsContext';
 const POLL_MS = 8000;
 const LIST_LIMIT = 30;
 const TOAST_DURATION_MS = 7000;
-const LAST_SEEN_KEY = 'nonraid.notifications.lastSeenId';
+const LAST_SEEN_KEY = 'aegis.notifications.lastSeenId';
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<ActivityEntry[]>([]);

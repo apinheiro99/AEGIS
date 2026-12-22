@@ -1,5 +1,5 @@
 {
-  "name": "nonraid-webui",
+  "name": "aegis",
   "private": true,
   "version": "0.0.1",
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:boot-safety": "bash tools/tests/boot-safety.sh",
-    "test:all": "npm run test && npm run lint && npm run build && npm --prefix backend run typecheck && npm --prefix backend run build && npm --prefix packages/shared test && npm run test:boot-safety"
+    "test:all": "npm run test && npm run lint && npm run build && npm --prefix packages/backend run typecheck && npm --prefix packages/backend run build && npm --prefix packages/shared test && npm run test:boot-safety"
   },
   "dependencies": {
     "@catppuccin/codemirror": "^1.0.3",

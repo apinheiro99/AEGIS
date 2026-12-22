@@ -94,7 +94,7 @@ export interface RestartServicesStepResult {
   message: string;
 }
 
-// The response the request itself carries - nonraid-webui's own restart happens after this, so
+// The response the request itself carries - AEGIS's own restart happens after this, so
 // its outcome is never part of the JSON body (the connection drops instead); the caller confirms
 // it separately by polling for the backend coming back.
 export interface RestartServicesResult {

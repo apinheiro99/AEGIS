@@ -5,7 +5,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 pass() { echo "PASS: $*"; }
 
 systemctl is-enabled --quiet nonraid.service || fail 'nonraid.service is not enabled'
-systemctl is-enabled --quiet nonraid-webui.service || fail 'nonraid-webui.service is not enabled'
+systemctl is-enabled --quiet aegis.service || fail 'aegis.service is not enabled'
 systemctl is-enabled --quiet iscsid.service || fail 'iscsid.service is not enabled'
 systemctl is-enabled --quiet open-iscsi.service || fail 'open-iscsi.service is not enabled'
 pass 'required services are enabled'
@@ -23,9 +23,9 @@ nonraid_timeout=$(systemctl show nonraid.service -p TimeoutStartUSec --value)
 pass "boot-critical storage services have finite start timeouts (iSCSI=$open_timeout, NonRAID=$nonraid_timeout)"
 
 
-web=$(systemctl cat nonraid-webui.service)
-grep -q 'Requires=nonraid.service' <<<"$web" || fail 'Web UI does not require nonraid.service'
-pass 'Web UI follows NonRAID service state'
+web=$(systemctl cat aegis.service)
+grep -q 'After=network.target nonraid.service' <<<"$web" || fail 'AEGIS is not ordered after nonraid.service'
+pass 'AEGIS starts after NonRAID without coupling service lifetime'
 
 mapfile -t nodes < <(find /var/lib/iscsi/nodes -type f -name default -print)
 [ "${#nodes[@]}" -gt 0 ] || fail 'no persisted iSCSI nodes found'
