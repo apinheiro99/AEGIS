@@ -43,7 +43,7 @@ A publicação GitHub é condicional (AEGIS_PUBLISH_GITHUB=true); o deploy produ
 - tools/ci/public-surface.mjs: trava de exposição de arquivos indevidos.
 
 ## Evidência histórica
-Pipeline #1439 da branch `work/aegis-migration` ficou verde em 2026-12-21 no SHA `937b1e4`: validação, Build Release, Deploy Staging e E2E Staging passaram. Durante a migração, essa branch foi temporariamente habilitada para os gates de package/staging; release tag, GitHub e produção continuam restritos à `main`. Estes resultados não certificam todos os cenários de hardware ou produção.
+Pipeline #1442 da branch `work/aegis-migration` ficou verde em 2026-12-21 no SHA `1a3a700`: validação, Build Release, Deploy Staging e E2E Staging passaram. Durante a migração, essa branch foi temporariamente habilitada para os gates de package/staging; release tag, GitHub e produção continuam restritos à `main`. Estes resultados não certificam todos os cenários de hardware ou produção.
 
 ## Fonte
 .gitlab-ci.yml e tools/ci/. Para procedimentos genéricos reutilizáveis, a autoridade é a KB de produção do GitLab MCP, não a cópia em /aegis/temp.

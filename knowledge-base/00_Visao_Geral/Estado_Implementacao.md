@@ -26,7 +26,7 @@ A migração de identidade/layout foi consolidada na branch `work/aegis-migratio
 - Aplicação administrativa React/TypeScript, backend Express/Node privilegiado, `aegisctl` (com alias `nwctl` de compatibilidade), share-server e biblioteca `@aegis/shared`.
 - NonRAID: status, layout, fila, importação, paridade, cache Btrfs, shares, mergerFS, SMB/NFS.
 - Inventário/SMART, métricas, usuários, autenticação, Docker/LXC, backups, rclone, conectividade e updates.
-- Pipeline #1439 verde no SHA `937b1e4`: build release, deploy staging e E2E real da fixture, incluindo disco virtual, array, XFS, mount, escrita/leitura e persistência após restart.
+- Pipeline #1442 verde no SHA `1a3a700`: build release, deploy staging e E2E real da fixture, incluindo disco virtual, array, XFS, mount, escrita/leitura e persistência após restart.
 
 ## Ainda não implementado como produto
 - Engine SnapRAID e semântica de paridade assíncrona.

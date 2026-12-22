@@ -32,7 +32,7 @@ rag:
 - Teste de boot com expectativa fixa de seis mapeamentos.
 
 ## Estado pós-migração
-`docs/architecture.md` foi reconciliado em 2026-12-21 com a estrutura `packages/`, identidade AEGIS e evidência do pipeline #1439. A migração não transforma SnapRAID/iSCSI planejados em funcionalidades entregues nem certifica hardware real/produção.
+`docs/architecture.md` foi reconciliado em 2026-12-21 com a estrutura `packages/`, identidade AEGIS e evidência do pipeline #1442. A migração não transforma SnapRAID/iSCSI planejados em funcionalidades entregues nem certifica hardware real/produção.
 
 ## Próximas validações
 Auditar comportamento do HEAD e runtime antes de converter riscos históricos em bugs atuais. Abrir issues no NOMOS para trabalho vivo. [[../00_Visao_Geral/Estado_Implementacao]].

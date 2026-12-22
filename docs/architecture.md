@@ -1,7 +1,7 @@
 # AEGIS — Architecture
 
 **AEGIS — Adaptive Engine for Governance and Integrity of Storage**
-**Status:** arquitetura AEGIS consolidada após a migração de identidade e layout em 2026-12-21. Baseline validado na branch `work/aegis-migration`; pipeline #1439 executou build, deploy e E2E de staging com sucesso.
+**Status:** arquitetura AEGIS consolidada após a migração de identidade e layout em 2026-12-21. Baseline validado na branch `work/aegis-migration`; pipeline #1442 executou build, deploy e E2E de staging com sucesso.
 **Authority:** este documento descreve responsabilidades, fronteiras, contratos e decisões duráveis. Código, testes e runtime são a verdade da implementação; NOMOS/Taiga é a verdade do trabalho vivo.
 
 AEGIS preserva o driver NonRAID e contratos de compatibilidade necessários, mas a aplicação, serviços, paths de runtime, pacote compartilhado e CLI usam identidade AEGIS. A organização de módulos segue `packages/` para backend, CLI, share-server, public-share e shared; o SPA administrativo permanece em `src/`. Código, testes e runtime continuam sendo a verdade da implementação; esta documentação não equivale a certificação de todos os caminhos de hardware.
@@ -521,7 +521,7 @@ NonRAID: proteção pelo driver, operações de rebuild/clear e restrições de 
 
 ## 13. Testes e validação
 
-O baseline de migração executa lint, testes Vitest, build do SPA, typecheck/build de backend e share-server, build de CLI/public-share, testes do pacote shared, empacotamento, rollback de release e testes da migração de estado. O pipeline #1439, SHA `937b1e4`, ficou verde e executou deploy real no staging seguido de E2E: health, Web UI, login, descoberta/atribuição de disco virtual, start do array, XFS, mount, escrita/leitura, stop e persistência após restart. Isso prova o fluxo da fixture de staging, não certifica falhas de hardware ou produção.
+O baseline de migração executa lint, testes Vitest, build do SPA, typecheck/build de backend e share-server, build de CLI/public-share, testes do pacote shared, empacotamento, rollback de release e testes da migração de estado. O pipeline #1442, SHA `1a3a700`, ficou verde e executou deploy real no staging seguido de E2E: health, Web UI, login, descoberta/atribuição de disco virtual, start do array, XFS, mount, escrita/leitura, stop e persistência após restart. Isso prova o fluxo da fixture de staging, não certifica falhas de hardware ou produção.
 
 Prioridades de validação futura: identidade de disco, array degradado, paridade pendente/pausada, mudança de layout interrompida, concorrência, mount busy, reboot, cache, perda de sessão iSCSI, restore, fronteira pública e upgrade/rollback. Staging isolado deve usar discos descartáveis ou simulação controlada. Não rodar boot-safety em produção sem revisar efeitos.
 
@@ -557,7 +557,7 @@ O teste atual src/selectors/status.test.ts cobre cinco casos de deriveProtection
 - TLS inválido cai para HTTP; trusted-proxy irresolvível cai para confiança em qualquer hop; backend root e acesso filesystem do share-server exigem threat review.
 - Persistência mista JSON/SQLite e estados em memória; não presumir recuperação transacional universal.
 - A adoção de usuários/grupos Unix existentes amplia a fronteira com identidade do host; as heurísticas de segurança estão em código e precisam de regressão específica para evitar adoção/remoção indevida.
-- CI/CD, staging e identidade AEGIS estão implementados e validados no pipeline #1439. Permanecem fora desta prova hardware real, produção e a futura engine SnapRAID/iSCSI.
+- CI/CD, staging e identidade AEGIS estão implementados e validados no pipeline #1442. Permanecem fora desta prova hardware real, produção e a futura engine SnapRAID/iSCSI.
 - Escopo futuro de Docker/LXC/Apps e serviços auxiliares deve ser decidido pelo PO, não removido por conveniência.
 
 ## 15. Referências canônicas no repositório
