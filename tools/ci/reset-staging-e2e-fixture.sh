@@ -12,7 +12,11 @@ done
 nmdctl -u unmount >/dev/null 2>&1 || true
 nmdctl -u stop >/dev/null 2>&1 || true
 modprobe -r nonraid >/dev/null 2>&1 || modprobe -r md_nonraid >/dev/null 2>&1 || true
-rm -f /nonraid.dat
+# The superblock stays a link into /projects, so the E2E run writes the array through it.
+HOST=/projects/aegis-private/host
+mkdir -p "$HOST"
+rm -f /nonraid.dat "$HOST/nonraid.dat"
+ln -s "$HOST/nonraid.dat" /nonraid.dat
 for disk in /dev/sdb /dev/sdc /dev/sdd /dev/sde /dev/sdf /dev/sdg; do
   test -b "$disk" || continue
   test "$(lsblk -dn -o MODEL "$disk" | xargs)" = "Virtual disk" || { echo "refusing non-virtual $disk" >&2; exit 1; }

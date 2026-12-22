@@ -21,10 +21,12 @@ now() { cat "$r/opt/aegis/current.sha"; }
 mkdir -p "$r/projects/aegis-private/host/etc/default"; echo saved > "$r/projects/aegis-private/host/etc/default/nonraid"
 run deploy $one "$t/in"
 test -f "$r/projects/aegis-private/host/users"
-grep -q install_nonraid_driver "$t/provisioned"; grep -q saved "$r/etc/default/nonraid"
+grep -q install_nonraid_driver "$t/provisioned"; grep -q saved "$r/etc/default/nonraid"; [ -L "$r/etc/default/nonraid" ]
 echo "ok   empty host is set up and gets its saved files back"
 echo keep > "$r/projects/aegis-private/state/data/settings.json"; echo changed > "$r/etc/default/nonraid"
+mkdir -p "$r/etc/samba"; echo share > "$r/etc/samba/smb.conf"
 run deploy $two "$t/in" v2026.12.000002
+[ -L "$r/etc/samba/smb.conf" ]; grep -q share "$r/projects/aegis-private/host/etc/samba/smb.conf"
 [ "$(wc -l < "$t/provisioned")" = 1 ]; grep -q changed "$r/projects/aegis-private/host/etc/default/nonraid"
 grep -q keep "$r/projects/aegis-private/state/data/settings.json"
 tar -tzf "$r/projects/aegis-private/backup/state.tar.gz" | grep -q 'state/data/settings.json'

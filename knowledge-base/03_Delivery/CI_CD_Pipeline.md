@@ -47,7 +47,7 @@ GitHub publishing is conditional (PUBLISH_GITHUB=true); production deployment re
 ## Installation and Recovery
 `tools/ci/install-release.sh` installs the same package on staging and production.
 - The application is in `/opt/aegis`, the version it replaced in `/opt/aegis.previous`; a failed health check goes back by itself.
-- `/projects/aegis-private` holds the state, one backup of it taken before the last update (`backup/state.tar.gz`) and, in `host/`, copies of the array, share and user files.
+- `/projects/aegis-private` holds the state, one backup taken before the last update (`backup/state.tar.gz`) and, in `host/`, the array superblock and the share files (the system paths are links to them), plus copies of the host additions and the share users.
 - On a host without the array service it restores those copies and runs the host steps of `tools/install-webui.sh`. This path is covered by `tools/tests/install-release.sh` with stubs, not on real hardware. A new kernel may need a reboot and a second run.
 - Linux passwords are not copied.
 

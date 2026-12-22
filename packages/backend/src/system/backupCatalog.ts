@@ -1,3 +1,4 @@
+import { realpath } from 'node:fs/promises';
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { config } from '../config.js';
@@ -16,6 +17,9 @@ import type { SettingsStore } from '../settings/index.js';
 // silently swapping out whoever's currently logged in - confirmed live this session: restoring a
 // backup clobbered a freshly-created admin account with the older one saved inside it, with no way
 // to have kept the current login and restored everything else.
+// The host's array and share files are links into the private data folder: archive what they point to.
+const real = (...paths: string[]) => Promise.all(paths.map((p) => realpath(p).catch(() => p)));
+
 export type BackupCategoryId = 'array' | 'sharing' | 'appConfig' | 'adminAccount' | 'activityHistory' | 'graphHistory' | 'appdata' | 'remoteBackup' | 'lxc' | 'users';
 
 // The extension every config backup archive this app writes gets, encrypted or not - a branded
@@ -58,8 +62,8 @@ export interface BackupCategory {
  */
 export async function resolveBackupCategories(nmd: NmdClient, settingsStore: SettingsStore, includeAppdata = false): Promise<BackupCategory[]> {
   const categories: BackupCategory[] = [
-    { id: 'array', label: 'Array', description: 'The array superblock - disk assignments and parity configuration.', paths: [await nmd.getSuperblockPath()] },
-    { id: 'sharing', label: 'Samba/NFS config', description: 'smb.conf and /etc/exports.', paths: [config.smbConfPath, config.exportsPath] },
+    { id: 'array', label: 'Array', description: 'The array superblock - disk assignments and parity configuration.', paths: await real(await nmd.getSuperblockPath()) },
+    { id: 'sharing', label: 'Samba/NFS config', description: 'smb.conf and /etc/exports.', paths: await real(config.smbConfPath, config.exportsPath) },
     {
       id: 'appConfig',
       label: 'App settings & shares',
@@ -85,7 +89,7 @@ export async function resolveBackupCategories(nmd: NmdClient, settingsStore: Set
       id: 'users',
       label: 'SMB/NFS users & groups',
       description: "This app's own managed users and groups (and their SMB passwords) - without these, a restore brings back share definitions with nobody actually able to log into them. usersExportPath is a snapshot regenerated fresh right before each backup run (see users/backupExport.ts), not a live file - restoring it recreates whatever's missing rather than overwriting /etc/passwd directly.",
-      paths: [config.usersExportPath, config.sambaPasswdPath],
+      paths: await real(config.usersExportPath, config.sambaPasswdPath),
     },
   ];
   if (includeAppdata) {
