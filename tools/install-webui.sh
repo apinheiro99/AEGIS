@@ -1051,19 +1051,19 @@ restart_webui() {
   log "Reloading systemd and (re)starting AEGIS"
   systemctl daemon-reload
   local old_active=0
-  if systemctl is-active --quiet aegis.service; then
+  if systemctl is-active --quiet nonraid-webui.service; then
     old_active=1
-    systemctl stop aegis.service
+    systemctl stop nonraid-webui.service
   fi
   systemctl enable aegis.service
   if ! systemctl restart aegis.service; then
     log "AEGIS start failed; restoring legacy backend service when previously active"
     systemctl disable --now aegis.service >/dev/null 2>&1 || true
-    if [ "$old_active" -eq 1 ]; then systemctl restart aegis.service || true; fi
+    if [ "$old_active" -eq 1 ]; then systemctl restart nonraid-webui.service || true; fi
     fail "AEGIS backend failed to start"
   fi
   # Disable legacy autostart only after the new service successfully starts.
-  if [ "$old_active" -eq 1 ]; then systemctl disable aegis.service; fi
+  if [ "$old_active" -eq 1 ]; then systemctl disable nonraid-webui.service; fi
 }
 
 # Kept as its own canonical step (unchanged name/position) for a full install - a thin wrapper now
