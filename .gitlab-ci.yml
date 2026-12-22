@@ -208,6 +208,8 @@ default:
       done < <(ssh -i ~/.ssh/aegis-staging -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$AEGIS_STAGING_HOST" "sudo -n cat /projects/aegis-private/credentials/staging-webui")
       test -n "${AEGIS_E2E_USERNAME:-}" && test -n "${AEGIS_E2E_PASSWORD:-}"
     - AEGIS_E2E_BASE_URL="http://$AEGIS_STAGING_HOST:8080" node tools/ci/e2e-staging.mjs
+    # The driver must have written through the link, not replaced it.
+    - ssh -i ~/.ssh/aegis-staging -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$AEGIS_STAGING_HOST" "sudo -n test -L /nonraid.dat && sudo -n test -s /projects/aegis-private/host/nonraid.dat"
   after_script:
     - ssh -i ~/.ssh/aegis-staging -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$AEGIS_STAGING_HOST" "sudo -n /usr/local/sbin/aegis-reset-e2e-fixture"
   artifacts:

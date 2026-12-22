@@ -12,10 +12,15 @@ PRIV=$ROOT/projects/aegis-private
 STATE=$PRIV/state
 APP=$ROOT/opt/aegis
 UNIT=$ROOT/etc/systemd/system/aegis.service
-# Host files the array and the shares depend on, kept as a copy under /projects.
-HOST_FILES=(/nonraid.dat /etc/default/nonraid /etc/nonraid/start-safe-map.tsv /etc/default/rclone-rcd
-  /etc/default/aegis-share-server /etc/default/aegis-cloudflared /etc/samba/smb.conf /etc/exports
-  /var/lib/samba/private/passdb.tdb)
+# Host files the array and the shares depend on. They live under /projects/aegis-private/host and the
+# system path is a link to them. All are written in place, never replaced by rename.
+HOST_FILES=(/nonraid.dat /etc/default/nonraid /etc/default/rclone-rcd /etc/default/aegis-share-server
+  /etc/default/aegis-cloudflared /etc/samba/smb.conf /etc/exports /var/lib/samba/private/passdb.tdb)
+# Host files only copied there: some are replaced by rename, the others are a host's own additions.
+HOST_COPIES=(/etc/nonraid/start-safe-map.tsv /etc/systemd/system/nonraid.service.d/10-iscsi-order.conf
+  /etc/systemd/system/nonraid.service.d/20-safe-start.conf /etc/systemd/system/nonraid.service.d/30-service-timeout.conf
+  /usr/local/sbin/nonraid-start-safe.sh /usr/local/sbin/nonraid-stop-safe.sh /usr/local/sbin/nonraid-refresh-safe-map.sh
+  /usr/local/sbin/iscsi-refresh.sh /usr/local/sbin/recover-storage-network.sh /usr/local/sbin/boot-diagnostics.sh)
 
 port() { sed -n 's/^Environment=HTTP_PORT=//p' "$UNIT" 2>/dev/null || true; }
 
@@ -69,10 +74,13 @@ if [ -e "$STATE/auth.json" ] && [ ! -e "$STATE/data/auth.json" ]; then mv "$STAT
 
 # Empty host: put the saved host files back, then install what the application needs.
 if [ ! -e "$ROOT/etc/systemd/system/nonraid.service" ]; then
-  for f in "${HOST_FILES[@]}"; do
-    if [ -e "$PRIV/host$f" ] && [ ! -e "$ROOT$f" ]; then
-      mkdir -p "$(dirname "$ROOT$f")"; cp -a "$PRIV/host$f" "$ROOT$f"
-    fi
+  for f in "${HOST_FILES[@]}" "${HOST_COPIES[@]}"; do
+    [ -e "$PRIV/host$f" ] && [ ! -e "$ROOT$f" ] || continue
+    mkdir -p "$(dirname "$ROOT$f")"
+    case " ${HOST_FILES[*]} " in
+      *" $f "*) ln -sfn "$PRIV/host$f" "$ROOT$f" ;;
+      *) cp -a "$PRIV/host$f" "$ROOT$f" ;;
+    esac
   done
   # Share users and groups come back with the same ids, so file ownership still matches.
   if [ -s "$PRIV/host/groups" ]; then
@@ -93,12 +101,23 @@ if [ ! -e "$ROOT/etc/systemd/system/nonraid.service" ]; then
   mkdir -p "$ROOT/usr/local/bin"; ln -sfn /opt/aegis/cli/dist/index.js "$ROOT/usr/local/bin/aegisctl"
 fi
 
-# Keep a fresh copy of the host files, now and on every later change.
+# Move each host file under /projects and leave a link in its place. A file that was replaced since
+# the last install is taken in again.
+for f in "${HOST_FILES[@]}"; do
+  [ -f "$ROOT$f" ] && [ ! -L "$ROOT$f" ] || continue
+  mkdir -p "$(dirname "$PRIV/host$f")"
+  cp -a "$ROOT$f" "$PRIV/host$f"
+  cmp -s "$ROOT$f" "$PRIV/host$f"
+  ln -sfn "$PRIV/host$f" "$ROOT$f.aegis-link"
+  mv -Tf "$ROOT$f.aegis-link" "$ROOT$f"
+done
+
+# Keep fresh copies of the rest, and the share users, now and on every later change.
 {
   echo '#!/bin/sh'
   echo '# Installed by install-release.sh: copies the host files AEGIS depends on into /projects.'
   echo 'umask 077'
-  for f in "${HOST_FILES[@]}"; do
+  for f in "${HOST_COPIES[@]}"; do
     printf '[ -e %s%s ] && mkdir -p %s/host%s && cp -a %s%s %s/host%s\n' "$ROOT" "$f" "$PRIV" "$(dirname "$f")" "$ROOT" "$f" "$PRIV" "$f"
   done
   for kind in passwd:users group:groups; do
@@ -118,7 +137,7 @@ ExecStart=/opt/aegis/host-copy.sh
 UNITFILE
 {
   printf '[Unit]\nDescription=Watch the AEGIS host files\n\n[Path]\n'
-  for f in "${HOST_FILES[@]}"; do echo "PathChanged=$f"; done
+  for f in "${HOST_COPIES[@]}"; do echo "PathChanged=$f"; done
   echo "PathChanged=/etc/passwd"
   printf '\n[Install]\nWantedBy=multi-user.target\n'
 } > "$(dirname "$UNIT")/aegis-host-copy.path"
@@ -155,7 +174,8 @@ UNITFILE
 if [ -e "$APP" ]; then
   systemctl stop aegis.service || true
   install -d -m 700 "$PRIV/backup"
-  tar -C "$PRIV" -czf "$PRIV/backup/state.tar.gz.new" state
+  mkdir -p "$PRIV/host"
+  tar -C "$PRIV" -czf "$PRIV/backup/state.tar.gz.new" state host
   mv "$PRIV/backup/state.tar.gz.new" "$PRIV/backup/state.tar.gz"
   rm -rf "$APP.previous"; mv "$APP" "$APP.previous"
 fi
