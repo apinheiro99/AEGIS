@@ -34,7 +34,7 @@ flowchart TD
 GitHub publishing is conditional (AEGIS_PUBLISH_GITHUB=true); production deployment requires `AEGIS_PROD_*` variables. The actual dependency order is defined in `.gitlab-ci.yml`. The current configuration creates a single artifact per SHA and promotes it to production without rebuilding.
 
 ## Components
-- `tools/ci/child-pipeline.mjs`, `test-plan.mjs`, `run-tests.mjs` and `merge-durations.mjs`: parallel tests and duration history.
+- `tools/ci/test-split.mjs` (the same in every project) splits the tests by LPT; `tools/ci/test-config.mjs` lists this project's tests.
 - `tools/ci/reuse-validation.sh`: reuses only a successful previous push pipeline with an identical tree; failure closes and runs validation.
 - `tools/ci/validation-summary.mjs`: evidence per gate.
 - `tools/ci/package-staging-artifact.sh`, `deploy-staging.sh`, `e2e-staging.mjs`: staging package and validation.
