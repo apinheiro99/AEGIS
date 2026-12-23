@@ -125,6 +125,7 @@ default:
     - node tools/ci/validation-summary.mjs "Reuse Validation Test" bash tools/tests/reuse-validation.sh
     - node tools/ci/validation-summary.mjs "Installer Test" bash tools/tests/install-release.sh
     - node tools/ci/validation-summary.mjs "Package Test" bash tools/tests/package-staging-artifact.sh
+    - node tools/ci/validation-summary.mjs "Quick Install Test" bash tools/tests/quick-install.sh
 
 
 "Build Release":
@@ -141,20 +142,7 @@ default:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   script:
-    - npm --prefix packages/shared ci --cache ../../.npm --prefer-offline --no-audit --no-fund
-    - npm --prefix packages/shared run build
-    - npm --prefix packages/backend ci --cache ../../.npm --prefer-offline --no-audit --no-fund
-    - npm --prefix packages/backend run build
-    - npm --prefix packages/backend prune --omit=dev
-    - npm run build
-    - npm --prefix packages/cli ci --cache ../../.npm --prefer-offline --no-audit --no-fund
-    - npm --prefix packages/cli run build
-    - npm --prefix packages/share-server ci --cache ../../.npm --prefer-offline --no-audit --no-fund
-    - npm --prefix packages/share-server run build
-    - npm --prefix packages/share-server prune --omit=dev
-    - npm --prefix packages/public-share ci --cache ../../.npm --prefer-offline --no-audit --no-fund
-    - npm --prefix packages/public-share run build
-    - tools/ci/package-staging-artifact.sh "$CI_COMMIT_SHA" artifacts
+    - tools/ci/build-package.sh "$CI_COMMIT_SHA" artifacts
   artifacts:
     name: "aegis-$CI_COMMIT_SHA"
     expire_in: 1 day
