@@ -13,6 +13,8 @@
 </p>
 
 
+> **Install it with your AI agent.** Copy [one prompt](#install-it-with-your-ai-agent) into Claude Code, Codex or any coding agent and it installs AEGIS for you.
+
 ## Why AEGIS
 
 AEGIS is an engineering-focused storage platform built to turn a clean Linux host and raw disks into an observable, manageable storage system. The project combines host-level storage operations with a modern Web UI, REST API, CLI/TUI, authentication, automation, recovery workflows, and operational telemetry.
@@ -87,7 +89,23 @@ AEGIS targets a dedicated **Debian 13** host. The installer builds the required 
 ```bash
 git clone https://github.com/apinheiro99/AEGIS.git
 cd AEGIS
-sudo bash tools/install-webui.sh
+sudo ./install.sh
+```
+
+`install.sh` builds AEGIS and installs it. Persistent data lives in `/projects/aegis-private`: if it is there, settings and host files come back from it; if not, it is created from zero.
+
+### Install it with your AI agent
+
+Paste into Claude Code, Codex or any agent with terminal access on the target host:
+
+```text
+Install AEGIS from https://github.com/apinheiro99/AEGIS on this dedicated Debian 13 host.
+
+- Read README.md first and confirm with me that this host is dedicated to AEGIS.
+- Clone the repository and run: sudo ./install.sh
+- It reuses /projects/aegis-private if it exists and creates it if not; never delete or overwrite it.
+- Never format, partition or assign disks, and never start or change an array without asking me.
+- Finish only when http://localhost/api/health answers ok, and report every command run.
 ```
 
 > **Development status:** AEGIS performs destructive storage operations. Keep independent backups of any data used outside disposable test environments.
