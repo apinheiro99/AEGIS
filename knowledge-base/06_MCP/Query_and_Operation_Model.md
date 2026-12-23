@@ -39,7 +39,7 @@ flowchart TD
 - Versioned documentation linked to the software SHA; navigation via index and wikilinks.
 - Separation of read and write, with permission scope per operation.
 - Disk, parity, mounts, accounts, and production commands require specific authorization and an audit trail.
-- Never use REACH, SSH, or direct Git to bypass MCP permissions without prior explicit authorization.
+- Never use another tool, SSH, or direct Git to bypass MCP permissions without prior explicit authorization.
 - Verify stable identity, host state, and idempotency; destructive operations must fail closed.
 - The MCP must not claim success based solely on a command's return value: re-query the actual state.
 - Do not expose secrets or private configurations through documentation or diagnostic tools.
