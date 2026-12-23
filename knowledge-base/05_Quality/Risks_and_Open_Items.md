@@ -35,7 +35,7 @@ rag:
 `docs/architecture.md` was reconciled on 2026-12-21 with the `packages/` structure, AEGIS identity, and evidence from pipeline #1442. The migration does not transform planned SnapRAID/iSCSI into delivered features nor certify real/production hardware.
 
 ## Next validations
-Audit HEAD behavior and runtime before converting historical risks into current bugs. Open issues in NOMOS for live work. [[../00_Overview/Implementation_Status]].
+Audit HEAD behavior and runtime before converting historical risks into current bugs. Track live work in the issue tracker. [[../00_Overview/Implementation_Status]].
 
 ## Risks identified in the second review
 - The public surface scanner only covers tracked files; publication of packages, logs, and runtime values requires independent controls.
