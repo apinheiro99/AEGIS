@@ -1,6 +1,7 @@
 image: node:26-bookworm
 
 # Branch pushes only: tags and merge requests create no pipeline.
+# A push to the protected branch staging delivers up to the staging E2E: no release tag, GitHub or production.
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH'
@@ -34,7 +35,10 @@ default:
   before_script: []
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
   script:
+    # staging reuses the validation that this same commit already passed on its own branch.
+    - if [ "$CI_COMMIT_BRANCH" = staging ]; then tools/ci/reuse-pushed.sh || echo "REUSE_VALIDATION=false" > ci-reuse.env; exit 0; fi
     - tools/ci/reuse-validation.sh || echo "REUSE_VALIDATION=false" > ci-reuse.env
   artifacts:
     reports:
@@ -141,6 +145,7 @@ default:
     - Tests
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
   script:
     - tools/ci/build-package.sh "$CI_COMMIT_SHA" artifacts
   artifacts:
@@ -164,6 +169,7 @@ default:
   interruptible: false
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
   before_script: []
   script:
     - tools/ci/deploy.sh staging deploy "$CI_COMMIT_SHA" artifacts
@@ -180,6 +186,7 @@ default:
   interruptible: false
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
   before_script:
     - mkdir -p ~/.ssh
     - echo "$DEPLOY_SSH_KEY_B64" | base64 -d > ~/.ssh/aegis-staging
