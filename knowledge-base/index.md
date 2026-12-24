@@ -25,6 +25,7 @@ The Knowledge Base documents durable AEGIS architecture, storage behavior, deliv
 | Planned SnapRAID / iSCSI | [[02_Storage/Planned_SnapRAID_and_iSCSI|Planned SnapRAID and iSCSI]] |
 | Production requirements | [[03_Delivery/Production_Requirements|Production Requirements]] |
 | CI/CD and delivery | [[03_Delivery/CI_CD_Pipeline|CI/CD Pipeline]] |
+| Staging branch | [[03_Delivery/Staging_Branch|Staging Branch]] |
 | Operations and recovery | [[03_Delivery/Operations_and_Recovery|Operations and Recovery]] |
 | Security boundaries | [[04_Security/Identity_Authentication_and_Boundaries|Identity, Authentication, and Boundaries]] |
 | Risks and open items | [[05_Quality/Risks_and_Open_Items|Risks and Open Items]] |
