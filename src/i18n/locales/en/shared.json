@@ -1,0 +1,23 @@
+{
+  "ReloadDriverPrompt": {
+    "reloadDriver": "Reload Driver",
+    "title": "Reload Storage Driver",
+    "close": "Close",
+    "cancel": "Cancel",
+    "reloading": "Reloading…",
+    "confirmReload": "Confirm Reload"
+  },
+  "StepUpFields": {
+    "defaultDescription": "Confirm it's you.",
+    "passwordPlaceholder": "Current password"
+  },
+  "StepUpModal": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirming": "Confirming…",
+    "confirm": "Confirm"
+  },
+  "TimeSeriesChart": {
+    "noData": "No data for this range yet."
+  }
+}

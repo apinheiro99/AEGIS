@@ -1,0 +1,41 @@
+{
+  "ArrayHealthDialog": {
+    "title": "Array Degraded",
+    "close": "Close",
+    "noLongerDegraded": "The array is no longer degraded.",
+    "viewDisk": "View Disk",
+    "parityCheckRunning": "A parity check is already running.",
+    "starting": "Starting…",
+    "startCorrectingParityCheck": "Start Correcting Parity Check"
+  },
+  "Footer": {
+    "text": "AEGIS. Licensed under the Apache License, Version 2.0."
+  },
+  "Header": {
+    "brandTitle": "AEGIS",
+    "logOut": "Log out"
+  },
+  "HeaderSystemInfo": {
+    "freeSuffix": "{{value}} free",
+    "upLabel": "Up {{uptime}}",
+    "cpuLabel": "CPU {{pct}}%{{tempSuffix}}",
+    "memLabel": "Mem {{pct}}%"
+  },
+  "NavTabs": {
+    "dashboard": "Dashboard",
+    "disks": "Disks",
+    "pools": "Pools",
+    "sharing": "Sharing",
+    "history": "History",
+    "settings": "Settings"
+  },
+  "NotificationBell": {
+    "notifications": "Notifications",
+    "badgeOverflow": "9+",
+    "nothingYet": "Nothing yet.",
+    "viewAll": "View all"
+  },
+  "ToastStack": {
+    "dismiss": "Dismiss"
+  }
+}

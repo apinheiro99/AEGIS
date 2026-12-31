@@ -1,0 +1,502 @@
+# AEGIS — Architecture
+
+**AEGIS — Adaptive Engine for Governance and Integrity of Storage**
+**Status:** arquitetura AEGIS consolidada após a migração de identidade e layout em 2026-12-21. Baseline validado na branch `work/aegis-migration`; pipeline #1442 executou build, deploy e E2E de staging com sucesso.
+**Authority:** este documento descreve responsabilidades, fronteiras, contratos e decisões duráveis. Código, testes e runtime são a verdade da implementação; NOMOS/Taiga é a verdade do trabalho vivo.
+
+AEGIS preserva o driver NonRAID e contratos de compatibilidade necessários, mas a aplicação, serviços, paths de runtime e pacote compartilhado usam identidade AEGIS. A organização de módulos segue `packages/` para backend e shared; o SPA administrativo permanece em `src/`. Código, testes e runtime continuam sendo a verdade da implementação; esta documentação não equivale a certificação de todos os caminhos de hardware.
+
+---
+
+## 0. Resumo executivo
+
+AEGIS é uma plataforma de administração de armazenamento Linux. A base existente é um monólito modular TypeScript/Express com UI React. O backend administrativo é privilegiado e coordena ferramentas nativas do host; não implementa paridade, filesystem ou protocolos de rede em JavaScript.
+
+O objetivo AEGIS é preservar a capacidade NonRAID, acrescentar SnapRAID e gestão de conectividade iSCSI, reutilizando a UI e serviços úteis sem criar uma segunda autoridade sobre discos ou dados. O driver NonRAID e o futuro SnapRAID têm semânticas distintas; não se deve apresentar proteção assíncrona como equivalente à paridade em tempo real.
+
+## 1. Product boundary
+
+### 1.1 Responsabilidades existentes
+
+- Inventário de discos, estado do array, layout, importação, start/stop, paridade, substituição, expansão e shrink.
+- Shares sobre discos do array, mergerFS, SMB/NFS, usuários/grupos e ACLs.
+- Evacuação de discos, navegação e operações de arquivos.
+- SMART, métricas, histórico, atividade, logs e notificações.
+- Backup de configuração local (agendado ou sob demanda), restore, atualização.
+- Administração de autenticação; compartilhamento público por links. TLS termina em proxy externo; SSH do host é administrado fora do AEGIS.
+- Controle dos serviços SMB/NFS usados pelas shares. Configuração de hostname/timezone e reboot do host são responsabilidades externas, não superfícies administrativas do AEGIS.
+
+### 1.2 Direção AEGIS aprovada, ainda não implementada
+
+- Suportar NonRAID e SnapRAID; mergerFS como agregação de arquivos.
+- Gerir targets e sessões iSCSI com ferramentas Linux existentes, validar identidade dos dispositivos e coordenar a inicialização do storage.
+- Manter SQLite por enquanto; não introduzir PostgreSQL ou containers como requisito do backend.
+- Deploy nativo systemd; desenvolvimento GitLab, distribuição pública GitHub e configuração privada em repositório separado.
+- Não implementar driver de paridade, iniciador iSCSI ou filesystem próprio.
+
+Não há decisão registrada para seleção por pool versus por instalação, schema comum de engines, migração de configuração ou mecanismo definitivo de persistência do target SCST no TrueNAS. Essas decisões exigem análise e aprovação antes da implementação.
+
+## 2. Princípios arquiteturais
+
+**P1 — Uma autoridade por fato.** Kernel/driver responde pelo estado efetivo do array; mount table pelo mount efetivo; configuração pelo desejado; UI apresenta fatos e não inventa saúde.
+
+**P2 — Identidade estável.** Não usar nome transitório /dev/sdX como identidade durável. Revalidar identidade, tamanho, disponibilidade e mounts antes de mutação.
+
+**P3 — Separação entre configuração e execução.** Preparar layout não equivale a iniciar paridade. Preview não deve alterar discos.
+
+**P4 — Preservação de dados.** Operações destrutivas exigem intenção explícita, validação no backend e evidência. Não transformar falha de leitura em autorização para formatar.
+
+**P5 — KISS/YAGNI.** Reutilizar ferramentas Linux e serviços existentes; não introduzir broker, microserviços, banco externo ou abstração genérica sem necessidade concreta.
+
+**P6 — Segurança por fronteira.** Administração privilegiada não deve ser exposta pela superfície pública de arquivos. A autorização pertence ao servidor, não ao React.
+
+**P7 — Configuração operacional explícita.** Defaults legados estão centralizados em config.ts e scripts, mas ainda existem constantes operacionais e referências NonRAID. Não tratá-las como novo contrato AEGIS.
+
+**P8 — Evidência e recuperação.** Não declarar operação concluída antes de verificar resultado no owner real. Não repetir automaticamente mutação de topologia interrompida.
+
+## 3. Visões arquiteturais — Mermaid
+
+### 3.1 C1 — Contexto atual
+
+```mermaid
+flowchart LR
+    O["Operador"] --> UI["Admin Web"]
+    UI --> API["Backend administrativo"]
+    API --> OS["Linux / systemd"]
+    API --> NMD["NonRAID driver"]
+    OS --> DISK["Discos locais ou apresentados ao Linux"]
+    NMD --> DISK
+    LAN["Clientes SMB / NFS"] --> SHARE["Shares / mergerFS"]
+    SHARE --> DISK
+    VIS["Visitante externo"] --> PUB["Share server"]
+    PUB --> SHARE
+    PUB -->|"Unix RPC"| API
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
+    classDef host fill:#c8e6c9,stroke:#2e7d32,color:#123b17;
+    classDef edge fill:#f3e8ff,stroke:#9333ea,color:#3b0764;
+    class API core;
+    class OS,NMD,DISK,SHARE host;
+    class UI,PUB edge;
+```
+
+### 3.2 C2 — Topologia implantável existente
+
+```mermaid
+flowchart TB
+    subgraph HOST["Host Linux"]
+      ADMIN["aegis.service / root / HTTP 80 atrás de proxy TLS externo"]
+      SPA["frontend-dist"]
+      DB[("SQLite + JSON / estado privado")]
+      N["nonraid.service / nmdctl"]
+      FS["XFS / mergerFS"]
+      DAEMON["SMB / NFS"]
+      ADMIN --> SPA
+      ADMIN --> DB
+      ADMIN --> N
+      ADMIN --> DAEMON
+      N --> FS
+      FS --> DAEMON
+    end
+    B["Browser admin"] --> ADMIN
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
+    classDef state fill:#fff9c4,stroke:#f9a825,color:#3d3200;
+    classDef host fill:#c8e6c9,stroke:#2e7d32,color:#123b17;
+    class ADMIN core;
+    class DB state;
+    class N,FS,DAEMON host;
+```
+
+### 3.3 C3 — Direção das dependências
+
+```mermaid
+flowchart LR
+    P["React pages"] --> A["API clients"]
+    A --> R["Express routes"]
+    R --> S["Domain services"]
+    S --> C["Typed clients / appliers"]
+    S --> ST["Stores"]
+    C --> H["Host tools / kernel / daemons"]
+    ST --> D[("JSON / SQLite")]
+    W["Background workers"] --> S
+    R --> C
+    R --> ST
+    SH["Shared package"] -.-> P
+    SH -.-> S
+    classDef ui fill:#f3e8ff,stroke:#9333ea,color:#3b0764;
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
+    classDef state fill:#fff9c4,stroke:#f9a825,color:#3d3200;
+    class P,A ui;
+    class R,S,C,W core;
+    class ST,D state;
+```
+
+As setas diretas de routes para clients/stores são intencionais no desenho: o código atual não é uma Clean Architecture estrita. Há orquestração de domínio dentro de handlers, especialmente array, restore e serviços.
+
+## 4. Componentes e ownership
+
+| Módulo | Responsabilidade | Owner / integração |
+|---|---|---|
+| packages/backend/src/index.ts | Composition root, workers, HTTP e startup | Processo administrativo |
+| config.ts | Resolução de env/defaults e configuração de processo | Configuração de runtime |
+| nmd/ | Contrato NmdClient, implementação real, superblock | nmdctl, driver, /proc/nmdcmd |
+| routes/array.ts, system/arrayLifecycle.ts | Coordenação de start/stop, import, shrink, reload e mounts | NmdClient + ShareService |
+| diskQueue/ | Fila persistente de mudanças de layout | DiskQueueService |
+| emptyDisk/, fileMove/ | Planejamento e execução de evacuação | EmptyDiskService / FileMoveService |
+| parity/ | Agenda de operações de paridade | ParityScheduler / NmdClient |
+| shares/ | Configuração de shares, montagem e exports | ShareService, ShareStore, ShareApplier |
+| users/ | Usuários/grupos gerenciados e export de configuração | UsersService / Linux / Samba |
+| browse/ | Sandbox de caminhos para sugestões administrativas | paths.ts / PathSandbox |
+| smart/ | Inventário de saúde, atributos e testes | SmartService / smartctl |
+| metrics/ | Amostragem, persistência e consultas | MetricsSampler / MetricsService |
+| activity/ | Eventos de atividade e watcher | ActivityStore / ActivityWatcher |
+| settings/ | Preferências, agendas, eventos de notificação | SettingsStore |
+| system/ | Host, serviços, backup de configuração, restore, shutdown | Linux / systemd |
+| auth/ | Admin, sessão e tokens de API | AuthService / AuthStore |
+
+| update/ | Consulta e aplicação de updates | UpdateScheduler / instalador |
+
+### 4.1 Superfícies de apresentação
+
+Admin SPA: src/App.tsx, pages/, components/, hooks/, state/, selectors/, api/, types/, styles/, i18n/. Rotas Dashboard, Disks, Shares, Users, History e Settings. AuthGate e onboarding separam acesso inicial da administração. Context providers mantêm estado compartilhado; hooks consultam API; selectors derivam apresentação. Não é fonte de verdade de layout ou paridade.
+
+Shared: packages/shared/src — path-sandbox, signed-payload e text-file-guard.
+
+## 5. Modelo de armazenamento existente
+
+```mermaid
+flowchart TB
+    D["Discos Linux / partições"] --> N["NonRAID / slots P, Q e data"]
+    N --> X["Dispositivos nmd / XFS"]
+    X --> M["Mounts individuais"]
+    M --> U["mergerFS ou bind mount por share"]
+    U --> E["SMB / NFS"]
+    classDef disk fill:#c8e6c9,stroke:#2e7d32,color:#123b17;
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
+    class D,X,M disk;
+    class N,U core;
+```
+
+### 5.1 NonRAID
+
+NmdClient é a interface atual, não um contrato multi-engine. RealNmdClient executa binários com execFile, timeouts e buffers; alguns comandos usam /proc/nmdcmd. O status deriva do driver e é normalizado no backend. A descoberta usa lsblk/udevadm e identificadores de disco; contempla partições e verifica mounts. Layout tem slots P=0, Q=29 e data entre eles. O superblock persiste layout; a aplicação não deve inventar layout a partir de nomes de dispositivos.
+
+Import preview lê bytes do superblock em nmd/superblock.ts, sem carregá-lo no kernel. Commit é ação separada e pode recarregar/importar driver. Format usa mkfs.xfs. Não confundir restore de disco desatribuído com restore de backup.
+
+### 5.2 Fila de mudanças de disco
+
+DiskQueueService serializa itens em um processo; tipos incluem add-data, add-parity, add-batch e replace-batch. Persistência JSON por arquivo temporário, fsync, rename e fsync do diretório. Falha na cabeça pausa a fila; não pula para operações posteriores. Retry/clear/remove são ações distintas.
+
+Batch de criação/expansão valida identidade, disponibilidade, slots, tamanho de paridade, saúde e operações pendentes. Expansão exige array persistente saudável. Adição conjunta de paridade nova e data em expansão é recusada. Batch de layout é configuration-only: não inicia array nem paridade. Operações individuais legadas têm caminhos próprios; não presumir que todos os endpoints passem pela mesma fila.
+
+Recovery de item running só observa batch previamente comprometido na fase awaiting-resync, conferindo superblock, estado STARTED e IDs/slots. Não reexecuta mutação interrompida. Falha de reconciliação vira failed. O loop de resync distingue active, pending e paused e limita falhas consecutivas de leitura/pending sem atividade.
+
+```mermaid
+stateDiagram-v2
+    [*] --> queued
+    queued --> running
+    running --> done: resultado verificado
+    running --> failed: erro ou interrupção não reconciliável
+    failed --> queued: retry explícito
+    done --> [*]: retenção de histórico
+```
+
+### 5.3 Evacuação
+
+EmptyDiskService planeja a evacuação por share e slots, excluindo destinos que serão removidos. FileMoveService calcula capacidade e distribuição segundo política de alocação, executa movimentação e publica progresso. Planejamento e execução têm estado em memória; não presumir journal durável de cada arquivo. O commit de remoção de slots é separado da movimentação. Verificar conteúdo residual e proteção antes de shrink.
+
+### 5.4 Shares e usuários
+
+ShareStore possui configuração desejada; ShareService monta/remonta, amplia shares all-disks, coordena renomeação e remoção de slots; RealShareApplier traduz para mergerFS/bind e configura SMB/NFS. Mounts efetivos pertencem ao Linux. Shares multi-branch usam mergerFS com política derivada da configuração; `moveonenospc` é configurável. ShareAccessStore mantém acesso desejado; Linux e Samba são autoridades das contas e credenciais efetivas. O intervalo criado pelo app é UID/GID 20000–59999, mas a árvore local também pode adotar contas Unix/Samba não privilegiadas existentes (UID/GID >=1000 e abaixo da faixa gerenciada), preservando a conta host ao remover apenas o acesso SMB. Dados usam a convenção user:users 99:100. Contas/grupos privilegiados são bloqueados para adoção; restore não deve sobrescrever contas do sistema.
+
+### 5.5 Diagnóstico de saúde e proteção
+
+O status bruto do driver e a apresentação derivada são contratos diferentes. `src/selectors/status.ts` usa `isDegraded`, `deriveDegradedReasons`, `isArrayError` e `deriveProtection`. A supressão de contadores obsoletos só ocorre quando health.status é DEGRADED, todos os discos reportados estão DISK_OK, sem erros de I/O, e sync_errors é zero. Isso é uma heurística legada, não prova independente de integridade; lista vazia ou incompleta e inconsistência entre health e discos merecem testes. Estados ERROR: são tratados separadamente. Recon/clear ativos são apresentados como progresso, não como disco a reconectar. A proteção P, Q ou P+Q é derivada separadamente da saúde.
+
+```mermaid
+flowchart LR
+    RAW["Driver status"] --> SEL["Status selectors"]
+    SEL --> H["Health / degraded reasons"]
+    SEL --> P["Protection P / Q"]
+    H --> D["ArrayHealthDialog / error banner"]
+    D --> A["Ação explícita do operador"]
+    A --> API["Backend API"]
+    API --> RAW
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
+    class SEL,API core;
+```
+
+## 6. Sequências críticas
+
+### 6.1 Start explícito
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor O as Operador
+    participant R as array route
+    participant N as NmdClient
+    participant S as ShareService
+    O->>R: POST /api/array/start
+    R->>N: startArray
+    R->>N: reaplicar preferências
+    R->>N: montar discos
+    R->>S: remontar shares
+    R->>N: getStatus
+    alt pending e não active/paused
+        R->>N: parityCheck CORRECT (ação pendente)
+    end
+    R-->>O: resultado ou erro
+```
+
+Mounts e preferências incluem caminhos best-effort. Um erro HTTP não implica rollback de efeitos anteriores. A UI deve consultar estado real após falha.
+
+### 6.2 Stop
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor O as Operador
+    participant R as array route
+    participant S as Shares
+    participant N as NmdClient
+    O->>R: POST /api/array/stop
+    R->>S: unmountAll
+    R->>N: unmount disks
+    R->>N: stopArray
+    alt falha
+        R-->>O: erro
+    else sucesso
+        R-->>O: stopped
+    end
+```
+
+### 6.3 Startup e shutdown
+
+Composition root cria serviços e schedulers, lê autenticação, inicia RPC, verifica frontend, inicia recuperação de fila e métricas, reaplica preferências, remonta shares e tenta recuperar array não iniciado. Há dependências de ordem que devem ser revisitadas para iSCSI; recuperação da fila é disparada assincronamente.
+
+```mermaid
+sequenceDiagram
+    participant SD as systemd
+    participant N as nonraid.service
+    participant A as Admin backend
+    participant S as Shares
+    SD->>N: boot / import / start
+    SD->>A: start after nonraid
+    A->>A: stores / workers / RPC
+    A->>S: remount
+    alt restart somente backend
+        SD->>A: SIGTERM
+        A->>A: manter mounts
+    else shutdown host
+        SD->>A: SIGTERM
+        A->>S: unmountAll com timeout
+        SD->>N: ExecStop
+    end
+```
+
+KillMode=process preserva processos mergerFS em restart administrativo. Shutdown hook consulta systemctl is-system-running; assume shutdown em resposta inconclusiva, timeout de 15 s. A unidade NonRAID externa possui seu próprio ciclo de stop; não duplicar.
+
+## 7. API e contratos
+
+Express 4, prefixo /api, JSON e endpoints de streaming/progresso. Auth routes e assets têm montagem anterior ao gate geral; handlers de auth aplicam suas próprias verificações. Demais routers são montados após requireAuth. Read-only token aceita GET/HEAD/OPTIONS; isso é uma política por verbo, não prova de ausência de side effects em GET. Erros de domínio usam HttpError em partes do código e respostas explícitas nos handlers. API.md é referência detalhada a confrontar com implementação.
+
+| Família | Operações representativas |
+|---|---|
+| /status, /system, /metrics | estado, telemetria, histórico |
+| /array | start, stop, import preview/commit, shrink, persist-layout, reload-driver |
+| /disks | available, add/replace/restore/format/mount/unassign, SMART, benchmark, empty/remove |
+| /disk-queue | status, batch, replace-batch, parity, data, retry, clear |
+| /parity | ação de paridade |
+| /shares, /users, /groups | configuração, acesso e contas |
+| /system/backup | backup de configuração e restore |
+| /auth | identidade, sessão e tokens administrativos |
+| /services, /settings, /update | serviços de storage, preferências da aplicação e atualização do AEGIS |
+
+Não há evidência de OpenAPI gerado, versionamento público /v1 ou contrato de compatibilidade AEGIS formalizado. Tipos frontend/backend duplicados devem ser mantidos coerentes; shared já é usado para alguns contratos.
+
+## 8. Persistência e configuração
+
+### 8.1 Owners
+
+| Estado | Persistência / autoridade |
+|---|---|
+| Layout e paridade | superblock e driver NonRAID |
+| Mounts / devices | kernel, udev e mount table |
+| Preferências | settings.json |
+| Retenção de métricas, atividade e journal | settings.json; a UI em Settings → System Logs salva a política após 500 ms; `RetentionService` coordena os owners de cada armazenamento |
+| Fila de discos | disk-queue.json |
+| Shares e acesso | shares.json, share-access.json |
+| Atividade | activity.json |
+| Admin, sessão e tokens | auth.json |
+
+| Import pendente / export usuários | JSON próprios |
+| Métricas | metrics.db (SQLite WAL) |
+| Links públicos e audit | SQLite privado do backend |
+| Contas / Samba | Linux passwd/group/shadow e passdb.tdb |
+| Credenciais de serviço | arquivos privados específicos, não UI nem Git |
+
+Config.ts resolve env sobre defaults; settings persistidas podem alterar comportamento de runtime. Em produção WorkingDirectory=/var/lib/aegis, com estado de aplicação sob esse diretório. Não mover automaticamente JSON para SQLite: a consolidação ainda não foi aprovada.
+
+### 8.2 Modelo lógico SQLite
+
+```mermaid
+erDiagram
+    SAMPLES {
+        integer ts
+        string metric
+        string key
+        real value
+    }
+    SHARE_LINK {
+        string id
+        string token_hash
+        string root_path
+        string mode
+    }
+    SHARE_LINK_ACCESS_LOG {
+        string share_id
+        integer ts
+    }
+    SHARE_LINK ||--o{ SHARE_LINK_ACCESS_LOG : records
+```
+
+Diagrama lógico parcial, não DDL. metrics/db.ts cria samples(ts,metric,key,value), índices (metric,key,ts) e (ts), WAL. Métricas padrão 60 s, retenção configurável (30 dias por padrão); atividades retêm 30 dias e preservam o limite adicional de 500 entradas. `RetentionService` coordena os expurgos sem mudar os formatos. blockIo.ts e hooks/selectors de I/O e rede integram a árvore local atual.
+
+Retenção de logs usa `MaxRetentionSec` e, quando configurado, define `SystemMaxUse` e `RuntimeMaxUse` no drop-in próprio do systemd journald para cobrir armazenamento persistente e volátil. O padrão é cinco dias; tamanho `null` mantém os limites existentes no host. `journalctl --rotate` e `--vacuum-*` aplicam a alteração imediatamente. Como a interface de logs lê o journal compartilhado, o expurgo por idade/espaço é global e afeta todos os serviços do host, conforme decisão do proprietário do projeto.
+
+### 8.3 Backup, restore e recuperação
+
+O catálogo em system/backupCatalog.ts é a fonte comum para backup e seleção de restore. Categorias: array, sharing, appConfig, adminAccount, activityHistory, graphHistory e users. Formato .nrb (tar/gzip); .tar.gz legado é reconhecido. Backup de configuração é distinto de backup de paridade.
+
+Restore usa staging privado e preview de membros/categorias antes do commit; membros selecionados são extraídos isoladamente e links simbólicos como pais são rejeitados. Uma journal persistente mantém cópias anteriores e recupera rollback no próximo startup antes dos serviços lerem a configuração. Restauração de superblock é restrita a array considerado vazio. Contas gerenciadas são recriadas, não substituem passwd/shadow integralmente. Admin account é categoria independente. Backup automático diário e manual compartilham destino e escopo; retenção expira arquivos próprios pela idade configurada em dias após backup bem-sucedido. O catálogo atual não promete cobertura de toda chave ou estado externo.
+
+```mermaid
+flowchart LR
+    C["Backup catalog"] --> B["Local / download backup"]
+    B --> F["Archive"]
+    F --> S["Staging"]
+    S --> P["Preview / category selection"]
+    P --> G{"Explicit commit"}
+    G --> R["Restore selected state"]
+    R --> V["Reconcile / verify"]
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
+    class C,P,G,R core;
+```
+
+## 9. Segurança e trust boundaries
+
+Admin backend executa como root para raw disk, mounts, contas e serviços. Uma vulnerabilidade nessa superfície tem impacto de host. AuthService suporta sessão e tokens de API. O transporte TLS é terminado por proxy externo; o backend recebe HTTP e mantém suporte explícito a proxy reverso. `trust proxy` só é ativado por configuração, mas há um risco concreto de fail-open: quando um endereço de proxy configurado não pode ser resolvido no boot, `index.ts` registra o erro e passa a confiar em qualquer hop (`app.set('trust proxy', true)`). Como forwarded host/proto/IP influenciam cookies e IP do request, isto deve ser tratado como risco arquitetural real, não apenas detalhe operacional. Revisar política antes de exposição externa.
+
+
+## 10. Observabilidade, workers e consistência
+
+| Worker | Responsabilidade |
+|---|---|
+| ActivityWatcher | observar mudanças passivas e saúde |
+| ParityScheduler | agenda de paridade |
+| MetricsSampler | coleta periódica |
+| RetentionService | expurgo de métricas/atividade e aplicação da política global de journald |
+| BackupScheduler | backup de configuração agendado |
+| UpdateScheduler | releases do produto |
+
+Timers locais ao processo, não scheduler distribuído. A fila de discos possui persistência explícita; não estender essa garantia a todos os jobs. Activity log e journal systemd são complementares, não um journal transacional global. Não há evidência de lock global único entre todas as mutações de topologia; rotas diretas e workers devem ser analisados antes de introduzir outro engine. Verificar restart, concorrência, idempotência e reconciliação em testes.
+
+## 11. Build, instalação e delivery
+
+Três unidades de build: packages/shared, backend e frontend raiz. React 19, Vite 8, TypeScript, Express 4 e better-sqlite3. Lockfiles por pacote; backend usa dependência local shared. Instalador tools/install-webui.sh instala dependências Linux, Node, mergerFS, driver externo qvr/nonraid, nmdctl, unidades systemd, configura serviços e faz build/stage. Possui passos selecionáveis de update e logs. Defaults ativos: kernel alvo 6.12 e instalação AEGIS em /opt/aegis. /usr/src/nonraid continua pertencendo ao driver externo. /opt/nonraid-webui e /var/lib/nonraid-webui são caminhos legados lidos apenas para migração. Não executar instalador como simples teste em DEV ou PROD.
+
+```mermaid
+flowchart LR
+    SRC["Source + lockfiles"] --> SH["Build shared"]
+    SH --> B["Backend / Share server"]
+    SRC --> U["Admin / public SPA"]
+    B --> ST["Stage /opt/aegis"]
+    U --> ST
+    ST --> SD["systemd"]
+    OS["Linux packages / driver"] --> SD
+    STATE[("Persistent state")] --> SD
+    classDef core fill:#ffedd5,stroke:#f97316,color:#431407;
+    classDef state fill:#fff9c4,stroke:#f9a825,color:#3d3200;
+    class B,ST,SD core;
+    class STATE state;
+```
+
+### 11.1 Direção de delivery AEGIS
+
+Contrato atual do release (`tools/ci/install-release.sh`): runtime exato, ABI e carga do SQLite são verificados antes de qualquer mudança; unidades novas são preparadas antes de parar o serviço; qualquer falha em deploy ou rollback restaura release, unidades, porta e serviços anteriores; se a restauração falhar, nada é apagado e a próxima execução recusa. A CI só reaproveita uma validação feita com o mesmo Node (`tools/ci/runtime-proof.sh`). O parágrafo abaixo é o diagnóstico inicial, anterior à pipeline.
+
+O rollback de update usa a release anterior em `/opt/aegis.previous`; não depende de snapshot do estado. Estado persistente continua em `/projects/aegis-private`, e backups manuais/agendados de configuração continuam separados do ciclo de releases. O instalador não cria nem substitui snapshots do sistema durante updates.
+
+O pipeline GitLab publica no GitHub um Release com o pacote AEGIS produzido e testado pela CI, checksum e manifesto; o snapshot latest-only do código e da tag permanece separado. O atualizador consulta Releases oficiais a cada 24h ou sob pedido e só instala após confirmação explícita. AEGIS valida integridade e identidade antes do swap; health check falho recupera `/opt/aegis.previous`, sem tocar em `/projects/aegis-private`. NonRAID usa os pacotes oficiais DKMS/tools, exige array parado e kernel declarado compatível, e não recarrega o driver ativo.
+
+## 12. Direção de evolução — iSCSI e SnapRAID
+
+```mermaid
+flowchart TB
+    T["Targets iSCSI / storage externo"] --> I["Linux open-iscsi"]
+    L["Discos locais"] --> V["Inventário e identidade"]
+    I --> V
+    V --> N["NonRAID"]
+    V --> S["SnapRAID"]
+    N --> M["Filesystems / mergerFS"]
+    S --> M
+    M --> E["Shares e serviços existentes"]
+    A["AEGIS backend"] --> I
+    A --> V
+    A --> N
+    A --> S
+    classDef future fill:#d1c4e9,stroke:#512da8,color:#24133f;
+    class I,V,S future;
+```
+
+Este é um desenho conceitual de direção, não uma estrutura de classes aprovada. Não existe implementação SnapRAID nem gestão de sessões via `iscsiadm` nos componentes da aplicação inspecionados. Há, porém, um teste operacional de boot (`tools/tests/boot-safety.sh`) que exige `open-iscsi.service`/`iscsid.service` habilitados e ordena o serviço NonRAID depois da rede/iSCSI; isso é integração de lifecycle do host, não um componente AEGIS de descoberta, login, persistência ou reconciliação de targets. Discos iSCSI já apresentados ao Linux podem ser vistos como block devices pelo código existente; isso não equivale a gestão de sessão iSCSI.
+
+Ordem desejada: carregar configuração de targets, conectar, aguardar udev, conferir identidade e tamanho, reconciliar dispositivos requeridos, iniciar engine, montar filesystems, montar shares e liberar serviços dependentes. Em falha, não iniciar operação destrutiva nem confundir disco ausente com disco novo. Definir quem controla boot antes de modificar unidades existentes; não manter dois mecanismos concorrentes.
+
+NonRAID: proteção pelo driver, operações de rebuild/clear e restrições de layout. SnapRAID: paridade assíncrona, sync/scrub e recuperação vinculada ao último estado sincronizado. Expor status e risco próprios de cada engine; não impor enum NmdStatusResponse ao SnapRAID sem análise.
+
+## 13. Testes e validação
+
+O baseline de migração executava lint, testes Vitest, build do SPA, typecheck/build do backend, testes do pacote shared, empacotamento, rollback de release e testes da migração de estado. O pipeline #1442, SHA `1a3a700`, ficou verde e executou deploy real no staging seguido de E2E: health, Web UI, login, descoberta/atribuição de disco virtual, start do array, XFS, mount, escrita/leitura, stop e persistência após restart. Isso prova o fluxo da fixture de staging, não certifica falhas de hardware ou produção.
+
+Prioridades de validação futura: identidade de disco, array degradado, paridade pendente/pausada, mudança de layout interrompida, concorrência, mount busy, reboot, perda de sessão iSCSI, restore e upgrade/rollback. Staging isolado deve usar discos descartáveis ou simulação controlada. Não rodar boot-safety em produção sem revisar efeitos.
+
+### 13.1 Regressões herdadas de array degradado
+
+O plano legado de QA foi consolidado aqui; seu histórico original permanece no Git (514b182, docs/degraded-array-qa-plan.md). Os resultados abaixo são relatos históricos de 2026-08-11, não testes executados no AEGIS nesta revisão.
+
+| Cenário | Evidência herdada / requisito de regressão |
+|---|---|
+| Q ausente e contadores obsoletos | Baseline saudável não deve gerar falso DEGRADED; validar lista de discos completa. |
+| Unassign/restore/start | Contador missing obsoleto com discos OK; reload limpou contador; selector foi corrigido. |
+| Disco ausente/desatribuído | Add para slot vazio; replace recusado; progresso de rebuild não é falha de reconexão. |
+| Mesmo disco no mesmo slot | ERROR:TOO_MANY_MISSING_DISKS observado; reload recuperou; causa no driver não confirmada. |
+| Paridade divergente | Razão e ação corretiva exibidas; contador pode zerar ao iniciar resync, não prova correção. |
+| Múltiplas razões | Exibição independente confirmada; resync pode alterar contador de outra razão. |
+| DISK_OK com erros I/O | Fixture encontrou falso saudável; filtro passou a exigir errors=0. |
+| Replace real, wrong disk, P/Q rebuild, clear | Cobertura live incompleta; não declarar aprovados. |
+
+O teste atual src/selectors/status.test.ts cobre cinco casos de deriveProtection, não os seis fixtures históricos descartados. Preservar como requisito de regressão: fixtures determinísticos de saúde, motivos, contadores inconsistentes, reconstrução e transições. Validar UI e API em staging isolado, com dispositivos descartáveis identificados e autorização explícita. Não usar ocupação reportada por df para inferir offsets físicos livres; não induzir corrupção em produção. Nenhuma autorização destrutiva do projeto upstream se transfere ao AEGIS. Resultados devem registrar SHA, versão do driver, fixture, esperado/observado e limitações; trabalho vivo no NOMOS.
+
+### 13.2 Contrato operacional de boot e risco de teste dependente do host
+
+`tools/tests/boot-safety.sh` não é teste unitário portável: consulta unidades systemd reais, exige serviços `iscsid.service`/`open-iscsi.service` habilitados, o override `nonraid-start-safe.sh`, nós persistidos em `/var/lib/iscsi/nodes`, e lê `/proc/nmdstat`. A rotina de teste de ausência de dispositivos copia o script de safe-start do host e substitui operações de kernel por stubs; a intenção é não tocar no array real, mas isso não elimina dependências de ambiente. **Achado adicional:** o teste exige `map_count == 6` no arquivo `/etc/nonraid/start-safe-map.tsv`, apesar de também proibir listas hardcoded de seis discos no script. Logo, o teste ainda codifica a topologia do equipamento legado e pode falhar em um AEGIS com quantidade diferente de discos. Não reutilizar o teste como gate genérico sem parametrização e isolamento; o script `/usr/local/sbin/nonraid-start-safe.sh` não faz parte da árvore inspecionada e seu comportamento integral não foi auditado aqui.
+
+## 14. Divergências e decisões em aberto
+
+- A base permanece fortemente acoplada ao NonRAID (tipos, rotas, nomes, instalador, lifecycle). Multi-engine não é feature entregue.
+- Operações de topologia continuam distribuídas entre fila e rotas. `DiskQueueService.isBusy()` fornece lock consultivo para alguns caminhos, mas não existe mutex/transação global demonstrada cobrindo todas as mutações de array, paridade, shrink, import e reload; concorrência entre superfícies permanece risco real.
+- A fila de discos agora é durável e reconcilia somente operações interrompidas em `awaiting-resync`; jobs de evacuação/movimentação continuam essencialmente em memória. Não generalizar a garantia de recovery da fila para o restante do sistema.
+- Batch create/expand é configuration-only e batch replacement é limitado por tolerância de paridade; ambos dependem de revalidação de identidade/estado imediatamente antes da mutação. Esses caminhos são novos na árvore local e carecem de testes automatizados dedicados.
+- Startup recovery assíncrono e múltiplos owners de lifecycle exigem revisão de ordem antes de qualquer iSCSI.
+- Boot-safety contém expectativa fixa de seis mapeamentos iSCSI/NonRAID, dependência do estado real do host e de script externo ao checkout; não é um gate portável para topologias AEGIS.
+- Trusted-proxy irresolvível cai para confiança em qualquer hop; backend root exige threat review.
+- Persistência mista JSON/SQLite e estados em memória; não presumir recuperação transacional universal.
+- A adoção de usuários/grupos Unix existentes amplia a fronteira com identidade do host; as heurísticas de segurança estão em código e precisam de regressão específica para evitar adoção/remoção indevida.
+- CI/CD, staging e identidade AEGIS estão implementados e validados no pipeline #1442. Permanecem fora desta prova hardware real, produção e a futura engine SnapRAID/iSCSI.
+
+## 15. Referências canônicas no repositório
+
+README.md; knowledge-base/03_Delivery/Production_Requirements.md; packages/backend/API.md; knowledge-base/04_Security/Identity_Authentication_and_Boundaries.md; packages/backend/src/index.ts; config.ts; nmd/client.ts e realClient.ts; routes/array.ts; diskQueue/service.ts; system/shutdownHook.ts; shares/service.ts; metrics/db.ts; auth/middleware.ts; src/App.tsx; package.json e lockfiles; tools/install-webui.sh e tools/systemd/.
+
+A Knowledge Base AEGIS complementa este documento para operação, entrega, segurança e evidências; código/configuração/runtime prevalecem em caso de divergência.

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 620" role="img" aria-labelledby="t d">
+<title id="t">AEGIS Adaptive Storage Platform</title><desc id="d">AEGIS portfolio banner for Linux storage orchestration with NonRAID and SnapRAID</desc>
+<defs><linearGradient id="accent" x1="0" x2="1"><stop stop-color="#ffb000"/><stop offset=".45" stop-color="#ff6a00"/><stop offset="1" stop-color="#a855f7"/></linearGradient><radialGradient id="glow"><stop stop-color="#ff6a00" stop-opacity=".22"/><stop offset="1" stop-color="#0b0710" stop-opacity="0"/></radialGradient></defs>
+<rect width="1600" height="620" fill="#08070c"/><circle cx="100" cy="60" r="420" fill="url(#glow)"/><circle cx="1500" cy="200" r="430" fill="#5b1688" opacity=".12"/>
+<g transform="translate(110 75) scale(.62)"><path d="M256 34 430 96v132c0 112-69 204-174 250C151 432 82 340 82 228V96L256 34Z" fill="#0b0710" stroke="url(#accent)" stroke-width="22"/><path d="m256 112-103 202h48l22-45h67l22 45h48L256 112Zm0 82 19 39h-38l19-39Z" fill="url(#accent)"/><rect x="176" y="330" width="160" height="48" rx="14" fill="url(#accent)"/><rect x="176" y="390" width="160" height="48" rx="14" fill="url(#accent)"/></g>
+<text x="470" y="185" fill="#f8fafc" font-family="Inter,Arial,sans-serif" font-size="105" font-weight="800" letter-spacing="8">AEGIS</text>
+<text x="475" y="250" fill="#ff7a00" font-family="Inter,Arial,sans-serif" font-size="44" font-weight="700">Adaptive Storage Platform</text>
+<text x="475" y="305" fill="#e5e7eb" font-family="Inter,Arial,sans-serif" font-size="27">NonRAID + SnapRAID • Linux • Web UI • API • Automation</text>
+<rect x="110" y="405" width="1380" height="2" fill="url(#accent)" opacity=".85"/>
+<text x="800" y="470" text-anchor="middle" fill="#f8fafc" font-family="Inter,Arial,sans-serif" font-size="35" font-weight="700">Discover. Protect. Orchestrate.</text>
+<text x="800" y="525" text-anchor="middle" fill="#aeb4c0" font-family="Inter,Arial,sans-serif" font-size="25">Adaptive Engine for Governance and Integrity of Storage</text>
+<text x="800" y="570" text-anchor="middle" fill="#7f8491" font-family="Inter,Arial,sans-serif" font-size="20">Heterogeneous disks • parity protection • mergerFS • native systemd • production-oriented operations</text>
+</svg>
